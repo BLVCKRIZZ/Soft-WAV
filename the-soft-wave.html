@@ -23,7 +23,12 @@
 </script>
 </head>
 <body data-app-page="home">
-  <div id="appLoading" role="status">Loading Soft WAV...</div>
+  <div id="appLoading" class="app-loading" role="status" aria-live="polite">
+    <img class="app-loading-logo" src="./Assets/soft-wav-logo-transparent-dark.svg" alt="Soft WAV">
+    <p class="app-loading-caption">A little space to find your next sound.</p>
+    <div class="app-loading-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <p class="app-loading-status">Preparing your listening room</p>
+  </div>
   <div id="appRoot" hidden></div>
   <script src="./js/app-shell.js"></script>
 </body>

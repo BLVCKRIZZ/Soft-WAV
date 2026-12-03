@@ -42,6 +42,7 @@
   loadApp().catch((error) => {
     console.error('Soft WAV failed to load:', error);
     const message = document.createElement('p');
+    message.className = 'app-load-error';
     message.setAttribute('role', 'alert');
     message.textContent = 'Soft WAV could not load. Please refresh the page to try again.';
     appRoot.replaceChildren(message);

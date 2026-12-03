@@ -21,7 +21,7 @@ The app has a separate HTML entry page for each main area:
 - `js/features/` contains the playlist generator, saved playlists, audio/detail panel, chat, and artist suggestions.
 - `js/auth.js` initializes the app and handles Supabase auth.
 
-The shared shell keeps layout, authentication, and playback consistent between pages. Guest access and the latest generated playlist are remembered for the current browser tab; guest favorites are saved on the device and synced after sign-in. On mobile, Discovery Chat opens as a dismissible bottom sheet with keyboard-aware layout and starter prompts. Keep the script order in `js/app-shell.js`; the existing inline UI handlers expect globally available functions.
+The shared shell keeps layout, authentication, and playback consistent between pages. Entry pages show a branded loading screen while the shell loads. Guest access and the latest generated playlist are remembered for the current browser tab; guest favorites are saved on the device and synced after sign-in. On mobile, Discovery Chat opens as a dismissible bottom sheet with keyboard-aware layout and starter prompts. Keep the script order in `js/app-shell.js`; the existing inline UI handlers expect globally available functions.
 
 Mood suggestions on Home, Discover, and the playlist builder rotate daily from the shared mood catalog.
 
