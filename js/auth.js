@@ -1,0 +1,242 @@
+// ============================================================
+// INIT
+// ============================================================
+
+// ============================================================
+// SUPABASE AUTH
+// ============================================================
+
+// ⚠ Replace these two values with your own Supabase project credentials:
+// Project URL → Supabase dashboard > Project Settings > API
+// Publishable key → same page, under "Project API keys"
+const SUPABASE_URL  = 'https://mbecdcimfjodnjihfmwz.supabase.co';
+const SUPABASE_KEY  = 'sb_publishable_QDJXehjsHTQnTcqu1m2Utg_nPnDwA_z';
+
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const GUEST_ACCESS_STORAGE_KEY = 'softWavGuestAccess';
+
+function readGuestAccessPreference() {
+  try {
+    return sessionStorage.getItem(GUEST_ACCESS_STORAGE_KEY) === 'true';
+  } catch (error) {
+    console.warn('Guest access could not be restored for this tab:', error);
+    return false;
+  }
+}
+
+function persistGuestAccessPreference(enabled) {
+  try {
+    if (enabled) sessionStorage.setItem(GUEST_ACCESS_STORAGE_KEY, 'true');
+    else sessionStorage.removeItem(GUEST_ACCESS_STORAGE_KEY);
+  } catch (error) {
+    console.warn('Guest access could not be saved for page navigation:', error);
+  }
+}
+
+guestAccessRequested = readGuestAccessPreference();
+
+function toggleAuthLearnMore() {
+  const options = document.getElementById('authIntroOptions');
+  const toggle = document.getElementById('authIntroToggle');
+  const open = options.hidden;
+  options.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+
+  if (!open) resetAuthIntroDetails();
+}
+
+function resetAuthIntroDetails() {
+  ['appInfoDetails', 'emailInfoDetails'].forEach((id) => {
+    const panel = document.getElementById(id);
+    const button = document.querySelector(`[aria-controls="${id}"]`);
+    panel.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function toggleAuthIntroDetails(detailsId, toggle) {
+  const details = document.getElementById(detailsId);
+  const open = !details.hidden;
+  resetAuthIntroDetails();
+
+  details.hidden = open;
+  toggle.setAttribute('aria-expanded', String(!open));
+}
+function showAuthOverlay() {
+  const overlay = document.getElementById('authOverlay');
+  const wasHidden = overlay.style.display === 'none';
+  overlay.style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+  if (wasHidden) showIntro();
+}
+function hideAuthOverlay() {
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('mainApp').style.display = '';
+}
+function continueAsGuest() {
+  guestAccessRequested = true;
+  persistGuestAccessPreference(true);
+  document.getElementById('authActionMessage').hidden = true;
+  hideAuthOverlay();
+  syncAccessControls(currentUser);
+  renderCurrentView();
+}
+function openSignIn(message = '') {
+  guestAccessRequested = false;
+  persistGuestAccessPreference(false);
+  showAuthOverlay();
+  showLogin();
+  const actionMessage = document.getElementById('authActionMessage');
+  actionMessage.textContent = message;
+  actionMessage.hidden = !message;
+}
+function showIntro() {
+  document.getElementById('authIntro').style.display = 'block';
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('signupForm').style.display = 'none';
+  document.getElementById('confirmNotice').style.display = 'none';
+  document.getElementById('authIntroOptions').hidden = true;
+  document.getElementById('authIntroToggle').setAttribute('aria-expanded', 'false');
+  document.getElementById('authActionMessage').hidden = true;
+  resetAuthIntroDetails();
+  clearAuthError();
+}
+function showLogin() {
+  document.getElementById('authIntro').style.display = 'none';
+  document.getElementById('loginForm').style.display = '';
+  document.getElementById('signupForm').style.display = 'none';
+  document.getElementById('confirmNotice').style.display = 'none';
+  clearAuthError();
+}
+function showSignup() {
+  document.getElementById('authIntro').style.display = 'none';
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('signupForm').style.display = '';
+  document.getElementById('confirmNotice').style.display = 'none';
+  clearAuthError();
+}
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function clearAuthError() {
+  const el = document.getElementById('authError');
+  el.style.display = 'none';
+  el.textContent = '';
+}
+function authKeyDown(e) { if (e.key === 'Enter') signIn(); }
+function signupKeyDown(e) { if (e.key === 'Enter') signUp(); }
+
+async function signIn() {
+  clearAuthError();
+  const email    = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) { showAuthError('Please enter your email and password.'); return; }
+  const btn = document.querySelector('#loginForm .btn-gold');
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+  const { error } = await _supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    showAuthError(error.message);
+    if (btn) { btn.disabled = false; btn.textContent = 'Sign in'; }
+  }
+}
+
+async function signUp() {
+  clearAuthError();
+  const name     = document.getElementById('signupName').value.trim();
+  const email    = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  if (!name || !email || !password) { showAuthError('Please fill in all fields.'); return; }
+  if (password.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
+  const emailRedirectTo = new URL(window.location.href);
+  emailRedirectTo.search = '';
+  emailRedirectTo.hash = '';
+  const { error } = await _supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: emailRedirectTo.toString(),
+      data: { display_name: name }
+    }
+  });
+  if (error) { showAuthError(error.message); return; }
+  document.getElementById('signupForm').style.display = 'none';
+  document.getElementById('confirmNotice').style.display = '';
+}
+
+async function signOut() {
+  guestAccessRequested = false;
+  persistGuestAccessPreference(false);
+  await _supabase.auth.signOut();
+}
+
+function syncAccessControls(user) {
+  currentUser = user || null;
+  isAdmin = Boolean(user?.email && ADMIN_EMAILS.has(user.email.toLowerCase()));
+  document.getElementById('adminSettingsBtn').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('adminConsoleBtn').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('adminSidebarLinks').style.display = isAdmin ? 'block' : 'none';
+  document.getElementById('sidebarAccount').style.display = user ? 'block' : 'none';
+  document.getElementById('guestSidebarAccount').style.display = user ? 'none' : 'block';
+  if (!isAdmin) {
+    closeAdminSettings();
+    closeAdminConsole();
+  }
+}
+
+setupMiniPlayerControls();
+
+// Watch auth state — this fires on load and on every login/logout
+_supabase.auth.onAuthStateChange((event, session) => {
+  syncAccessControls(session?.user);
+  if (session) {
+    guestAccessRequested = false;
+    persistGuestAccessPreference(false);
+    hideAuthOverlay();
+    loadSavedPlaylists();
+    loadFavorites().then(() => renderCurrentView());
+    loadChatHistory();
+    loadApprovedArtistCatalog();
+    // Keep the username in the header and sign-out in the sidebar.
+    if (!document.getElementById('headerUsername')) {
+      const displayName = session.user.user_metadata?.display_name || session.user.email.split('@')[0];
+      const actions = document.querySelector('.header-actions');
+      if (actions) {
+        const nameEl = document.createElement('span');
+        nameEl.id = 'headerUsername';
+        nameEl.style.cssText = 'font-size:0.5rem;color:var(--muted);font-family:"Manrope",monospace;letter-spacing:0.08em;white-space:nowrap;';
+        nameEl.textContent = displayName;
+        actions.prepend(nameEl);
+      }
+    }
+    if (document.body.dataset.appPage === 'suggest-artist' && ['INITIAL_SESSION', 'SIGNED_IN'].includes(event)) {
+      openArtistSuggestionModal();
+    }
+  } else {
+    if (guestAccessRequested) hideAuthOverlay();
+    else {
+      savedPlaylistPlayback = null;
+      clearInjectedAudio();
+      closeDetail();
+      showAuthOverlay();
+    }
+    closeArtistSuggestionModal();
+    favoriteArtistIds = readGuestFavoriteIds();
+    savedPlaylists = [];
+    updateSavedCount();
+    updateChatDownloadBtn();
+    renderCurrentView();
+    resetChatConversation();
+    const nameEl = document.getElementById('headerUsername');
+    if (nameEl) nameEl.remove();
+  }
+});
+
+updateSavedCount();
+updateChatDownloadBtn();
+renderCurrentView();
+
+// Close the mainApp wrapper
+document.getElementById('mainApp').insertAdjacentHTML('beforeend', '');
+
