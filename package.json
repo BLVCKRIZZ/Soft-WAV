@@ -3,13 +3,24 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "build:mobile": "node scripts/build-mobile.js",
+    "cap:sync": "node scripts/build-mobile.js --require-api && cap sync",
+    "cap:open:android": "cap open android",
+    "cap:open:ios": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
     "supabase": "^2.120.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }

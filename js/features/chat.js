@@ -654,18 +654,18 @@ async function sendChat() {
       (_, spotifyUrl, appleUrl) =>
         `<span class="ai-track-links" style="display:inline-flex;gap:0.4rem;vertical-align:middle;margin:0 0.15rem;">` +
         `<a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>` +
-        `<a href="${appleUrl}" class="ai-track-link">↗ Apple Music</a>` +
+        `<a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>` +
         `</span>`
     );
-    // 5. Handle remaining standalone Spotify URLs (derive Apple Music deep link)
+    // 5. Handle remaining standalone Spotify URLs (derive an Apple Music search link)
     out = out.replace(
       new RegExp(`https:\\/\\/open\\.spotify\\.com\\/search\\/([^\\s<>"']+)${urlTail}`, 'g'),
       (_, encoded) => {
         const spotifyUrl = `https://open.spotify.com/search/${encoded}`;
-        const appleUrl = `music://music.apple.com/search?term=${appleQ(decodeURIComponent(encoded))}`;
+        const appleUrl = `https://music.apple.com/search?term=${appleQ(decodeURIComponent(encoded))}`;
         return `<span class="ai-track-links" style="display:inline-flex;gap:0.4rem;vertical-align:middle;margin:0 0.15rem;">` +
           `<a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>` +
-          `<a href="${appleUrl}" class="ai-track-link">↗ Apple Music</a>` +
+          `<a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>` +
           `</span>`;
       }
     );

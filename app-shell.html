@@ -70,6 +70,11 @@
       <div style="font-size:0.6rem;color:var(--muted);line-height:1.7;margin-bottom:1.5rem;">We sent a confirmation link to your address. Click it to activate your account, then come back and sign in with the same email and password.</div>
       <button class="btn" style="font-size:0.58rem;" onclick="showLogin()">Back to sign in</button>
     </div>
+    <div style="margin-top:1.25rem;text-align:center;font-size:0.48rem;color:var(--muted);">
+      <a href="https://soft-wav.onrender.com/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+      <span aria-hidden="true"> · </span>
+      <a href="https://soft-wav.onrender.com/delete-account.html" target="_blank" rel="noopener noreferrer">Account deletion</a>
+    </div>
   </div>
 </div>
 
@@ -212,6 +217,9 @@
   <div class="sidebar-account" id="sidebarAccount" style="display:none;">
     <button class="sidebar-link" id="signOutBtn" type="button" onclick="signOut()">
       <span class="sidebar-icon">↪</span>Sign out
+    </button>
+    <button class="sidebar-link" id="deleteAccountBtn" type="button" onclick="deleteAccount()">
+      <span class="sidebar-icon">×</span>Delete account
     </button>
   </div>
   <div class="sidebar-account" id="guestSidebarAccount" style="display:none;">

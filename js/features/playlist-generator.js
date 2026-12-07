@@ -616,7 +616,7 @@ function renderPlaylistOutput(data, mood) {
   const tracksHtml = data.tracks.map((t, i) => {
     const raw = t.artist + ' ' + t.track;
     const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(raw)}`;
-    const appleMusicUrl = `music://music.apple.com/search?term=${appleQ(raw)}`;
+    const appleMusicUrl = `https://music.apple.com/search?term=${appleQ(raw)}`;
     const artistObj = findCatalogArtist(t.artist);
     const safeArtist = escapeHtml(t.artist);
     const safeTrack = escapeHtml(t.track);
@@ -662,7 +662,7 @@ function renderPlaylistOutput(data, mood) {
         ${discogsLabels.length ? `<span class="ai-track-link">Labels: ${escapeHtml(discogsLabels.join(', '))}</span>` : ''}
         ${creditsUrl && !songwriters.length ? `<a href="${escapeHtml(creditsUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Credits.fm</a>` : ''}
         <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>
-        <a href="${appleMusicUrl}" class="ai-track-link">↗ Apple Music</a>
+        <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>
         ${sourceNames ? `<span class="ai-track-link">Data: ${escapeHtml(sourceNames)}</span>` : ''}
         <span class="ai-track-link" title="Calculated from mood fit, relationships, source breadth, novelty, and feedback">Soft Wave ${Number(t.softWaveScore) || 0}</span>
         <button type="button" class="ai-track-link" title="This fits" onclick="recordTrackFeedback(${i},1)">+ Fits</button>

@@ -1,0 +1,9 @@
+{
+  "appId": "com.softwav.mobile",
+  "appName": "Soft WAV",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  }
+}

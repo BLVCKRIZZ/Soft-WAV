@@ -3,6 +3,7 @@
 // ============================================================
 
 const ADMIN_EMAILS = new Set(['lebea.delmon@gmail.com', 'deleelebea@gmail.com']);
+const API_BASE_URL = String(window.SOFTWAV_API_BASE_URL || '').replace(/\/+$/, '');
 let isAdmin = false;
 let selectedAIProvider = 'openrouter';
 let selectedAIModel = 'google/gemini-3.5-flash-lite';
@@ -92,6 +93,11 @@ function persistLastGeneratedPlaylist() {
 let lastGeneratedPlaylist = loadLastGeneratedPlaylist();
 let savedPlaylistPlayback = null;
 let pendingPlaylistFeedback = {};
+
+function apiUrl(path) {
+  const endpoint = path.startsWith('/') ? path : `/${path}`;
+  return API_BASE_URL ? `${API_BASE_URL}${endpoint}` : endpoint;
+}
 
 // ============================================================
 // USER PROFILE — persisted in localStorage
@@ -249,7 +255,7 @@ async function verifyTracksWithDeezer(tracks) {
       const artist = String(track.artist || '').trim();
       const title = String(track.track || '').trim();
       const query = [artist, title].filter(Boolean).join(' ');
-      const response = await fetch(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=10`);
+      const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=10`));
       if (!response.ok) throw new Error(`Deezer track verification failed (${response.status}).`);
 
       const payload = await response.json();
@@ -311,7 +317,7 @@ async function searchDeezerPlaylistAlternatives(artistNames, existingTracks, exp
       if (!artistKey || avoidTerms.some(term => artistKey === term || artistKey.includes(term))) continue;
 
       try {
-        const response = await fetch(`/api/deezer/search?q=${encodeURIComponent(artistName)}&limit=10`);
+        const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(artistName)}&limit=10`));
         if (!response.ok) continue;
         const payload = await response.json();
         for (const match of payload?.results || []) {

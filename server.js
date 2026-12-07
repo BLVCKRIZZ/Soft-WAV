@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const { Readable } = require('stream');
 require('dotenv').config();
+const { registerAccountRoutes } = require('./backend/account');
 const { registerDeezerRoutes } = require('./backend/deezer');
 
 const app = express();
@@ -219,8 +220,36 @@ function debugTrackDecision(label, track, decision, debugEnabled = false) {
 }
 
 app.use(express.json());
+const allowedApiOrigins = new Set([
+  'capacitor://localhost',
+  'https://localhost',
+  ...String(process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+]);
+
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/')) return next();
+
+  const origin = req.get('Origin');
+  if (origin && !allowedApiOrigins.has(origin)) {
+    return res.status(403).json({ error: 'Origin not allowed.' });
+  }
+
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  }
+
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 app.use(express.static(__dirname));
 registerDeezerRoutes(app);
+registerAccountRoutes(app);
 
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, service: 'soft-wav-audius-proxy', envConfigured: Boolean(process.env.AUDIUS_API_KEY || process.env.AUDIUS_BEARER_TOKEN) });
@@ -492,7 +521,6 @@ app.get('/api/audius/stream/:id', async (req, res) => {
     const contentType = response.headers.get('content-type') || 'audio/mpeg';
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Accept-Ranges', 'bytes');
 
     if (response.body) {

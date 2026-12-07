@@ -19,7 +19,7 @@ function resolveArtistImageUrl(artist) {
   if (!query) return Promise.resolve('');
 
   const normalizedName = normalizeSearchText(query);
-  return fetch(`/api/deezer/artist/search?q=${encodeURIComponent(query)}&limit=5`)
+  return fetch(apiUrl(`/api/deezer/artist/search?q=${encodeURIComponent(query)}&limit=5`))
     .then((response) => {
       if (!response.ok) return '';
       return response.json();
@@ -41,7 +41,7 @@ function resolveStarterTrackArtwork(artistName, trackName) {
   if (starterTrackArtworkCache.has(cacheKey)) return starterTrackArtworkCache.get(cacheKey);
 
   const query = `${artistName} ${trackName}`.trim();
-  const artworkPromise = fetch(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=5`)
+  const artworkPromise = fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=5`))
     .then((response) => response.ok ? response.json() : null)
     .then((payload) => {
       const match = (payload?.results || []).find((result) =>
@@ -84,13 +84,13 @@ function openDetail(artistId) {
     const raw = artist.name + ' ' + t;
     const trackKey = getTrackFeedbackKey({ artist: artist.name, track: t });
     const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(raw)}`;
-    const appleMusicUrl = `music://music.apple.com/search?term=${appleQ(raw)}`;
+    const appleMusicUrl = `https://music.apple.com/search?term=${appleQ(raw)}`;
     return `<div class="track-item" style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0;border-bottom:1px solid var(--border);">
       <span class="track-num">0${i+1}</span>
       ${createTrackArtworkMarkup(artist.name, t, trackKey)}
       <span class="track-name" style="flex:1;">${escapeHtml(t)}</span>
       <a href="${spotifyUrl}" target="_blank" class="track-spotify" style="text-decoration:none;">↗ Spotify</a>
-      <a href="${appleMusicUrl}" class="track-spotify" style="text-decoration:none;margin-left:0.5rem;">↗ Apple</a>
+      <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="track-spotify" style="text-decoration:none;margin-left:0.5rem;">↗ Apple</a>
     </div>`;
   }).join('');
 
@@ -582,7 +582,7 @@ async function searchDeezerForArtist() {
   resultsEl.innerHTML = '<div class="loading-pulse" style="margin-top:1rem;">checking official Deezer previews...</div>';
 
   try {
-    const response = await fetch(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=12`);
+    const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=12`));
     if (!response.ok) throw new Error(`Deezer search failed (${response.status})`);
     const payload = await response.json();
     const tracks = Array.isArray(payload?.results) ? payload.results : [];
@@ -720,7 +720,7 @@ async function playDeezerTrackPreview(artistName, trackName) {
   }
 
   try {
-    const response = await fetch(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=5`);
+    const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=5`));
     const payload = await response.json();
     const results = Array.isArray(payload?.results) ? payload.results : [];
     const targetArtist = normalizeSearchText(artist);
@@ -759,7 +759,7 @@ async function searchAudiusForArtist(artistId) {
   }
 
   try {
-    const artistLookup = await fetch(`/api/audius/artist/search?q=${encodeURIComponent(requestedArtist)}&limit=5`);
+    const artistLookup = await fetch(apiUrl(`/api/audius/artist/search?q=${encodeURIComponent(requestedArtist)}&limit=5`));
     const artistPayload = await artistLookup.json();
     const userMatches = Array.isArray(artistPayload?.exactMatches) ? artistPayload.exactMatches : [];
     const exactArtist = userMatches.find((user) => {
@@ -775,7 +775,7 @@ async function searchAudiusForArtist(artistId) {
       return;
     }
 
-    const artistTracks = await fetch(`/api/audius/artist/${encodeURIComponent(exactArtist.id)}/tracks?limit=24`);
+    const artistTracks = await fetch(apiUrl(`/api/audius/artist/${encodeURIComponent(exactArtist.id)}/tracks?limit=24`));
     const artistTrackPayload = await artistTracks.json();
     const officialTracks = Array.isArray(artistTrackPayload?.results) ? artistTrackPayload.results : [];
     const playableOfficial = officialTracks
@@ -853,7 +853,7 @@ async function previewAudiusMatch(artistName, trackName) {
   }
 
   try {
-    const response = await fetch(`/api/audius/search?q=${encodeURIComponent(query)}&limit=10`);
+    const response = await fetch(apiUrl(`/api/audius/search?q=${encodeURIComponent(query)}&limit=10`));
     const payload = await response.json();
     const results = sortAudiusResults(Array.isArray(payload?.results) ? payload.results : [], query);
     const bestMatch = results.find((item) => {
@@ -895,7 +895,7 @@ async function playAudiusPreview(track) {
   }
 
   try {
-    const response = await fetch(`/api/audius/track/${encodeURIComponent(track.id)}`);
+    const response = await fetch(apiUrl(`/api/audius/track/${encodeURIComponent(track.id)}`));
     if (!response.ok) {
       showTooltip('This Audius preview is unavailable right now.');
       return;
@@ -909,7 +909,7 @@ async function playAudiusPreview(track) {
     }
 
     clearInjectedAudio();
-    const streamPath = `/api/audius/stream/${encodeURIComponent(track.id)}`;
+    const streamPath = apiUrl(`/api/audius/stream/${encodeURIComponent(track.id)}`);
     const audio = document.createElement('audio');
     audio.src = streamPath;
     audio.preload = 'auto';

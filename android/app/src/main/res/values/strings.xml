@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Soft WAV</string>
+    <string name="title_activity_main">Soft WAV</string>
+    <string name="package_name">com.softwav.mobile</string>
+    <string name="custom_url_scheme">com.softwav.mobile</string>
+</resources>
