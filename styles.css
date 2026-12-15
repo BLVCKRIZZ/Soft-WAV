@@ -158,6 +158,10 @@
     align-items: center;
     justify-content: center;
     min-height: 42px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
   }
 
   .brand-wordmark {
@@ -2123,6 +2127,16 @@
     header {
       padding-right: 0.75rem;
       padding-left: 0.75rem;
+    }
+
+    #sidebarToggle {
+      display: none !important;
+    }
+
+    #sidebarToggle:hover,
+    #sidebarToggle:focus-visible {
+      background: rgba(255,255,255,0.07);
+      border-color: transparent;
     }
 
     header > div:first-child {
