@@ -157,6 +157,20 @@ userProfile.lastVisit = new Date().toISOString();
 saveUserProfile();
 
 async function callSharedAI(messages, temperature = 0.35) {
+  const { data: sessionData, error: sessionError } = await _supabase.auth.getSession();
+  if (sessionError) throw new Error(`Could not verify your sign-in: ${sessionError.message}`);
+  if (!sessionData?.session) {
+    openSignIn('Sign in again to use the AI features.');
+    throw new Error('Sign in to use the AI features.');
+  }
+
+  const { error: refreshError } = await _supabase.auth.refreshSession();
+  if (refreshError) {
+    await _supabase.auth.signOut({ scope: 'local' });
+    openSignIn('Your sign-in has expired. Sign in again to continue.');
+    throw new Error('Your sign-in is no longer valid. Please sign in again.');
+  }
+
   const { data, error } = await _supabase.functions.invoke('curator', {
     body: {
       messages,

@@ -421,6 +421,10 @@ async function generatePlaylist() {
   const customMood = document.getElementById('customMood').value.trim();
   const mood = customMood || selectedMood;
   if (!mood) { alert('Please select or type a mood first.'); return; }
+  if (!currentUser) {
+    openSignIn('Sign in to generate a playlist.');
+    return;
+  }
 
   const checkedIds = getActivePoolIds();
   if (checkedIds.length === 0) { alert('Please select at least one artist first. Browse the catalog to choose from the library.'); return; }
