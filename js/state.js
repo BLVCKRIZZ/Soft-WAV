@@ -164,6 +164,13 @@ async function callSharedAI(messages, temperature = 0.35) {
     throw new Error('Sign in to use the AI features.');
   }
 
+  const { data: userData, error: userError } = await _supabase.auth.getUser();
+  if (userError || !userData?.user) {
+    await _supabase.auth.signOut({ scope: 'local' });
+    openSignIn('Your account session was not found. Sign in again to continue.');
+    throw new Error('User not found. Please sign in again.');
+  }
+
   const { data, error } = await _supabase.functions.invoke('curator', {
     body: {
       messages,
