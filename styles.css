@@ -1860,6 +1860,17 @@
       min-width: 0;
     }
 
+    #adminSettingsBtn,
+    #adminConsoleBtn {
+      display: none !important;
+    }
+
+    .header-actions .btn-gold {
+      min-width: 72px;
+      padding-right: 0.8rem;
+      padding-left: 0.8rem;
+    }
+
     .select-mode-toggle {
       min-height: 38px;
       padding: 0.38rem 0.55rem;
@@ -2106,6 +2117,40 @@
     .header-actions .btn .header-action-label-mobile { display: inline; }
     .page-title { font-size: 1.7rem; }
     .home-mood-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 520px) {
+    header {
+      padding-right: 0.75rem;
+      padding-left: 0.75rem;
+    }
+
+    header > div:first-child {
+      gap: 0.45rem !important;
+    }
+
+    .brand-lockup {
+      min-width: 0;
+    }
+
+    .brand-wordmark {
+      height: 3.5rem;
+      max-width: 145px;
+    }
+
+    #selectModeToggle {
+      display: none;
+    }
+
+    .header-actions {
+      margin-left: auto;
+    }
+
+    .header-actions .btn-gold {
+      min-width: 64px;
+      min-height: 42px;
+      padding: 0.45rem 0.72rem;
+    }
   }
 
   @media (max-width: 360px) {
