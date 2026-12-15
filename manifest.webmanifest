@@ -1,0 +1,19 @@
+{
+  "name": "Soft WAV",
+  "short_name": "Soft WAV",
+  "description": "A curated space for sound.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080809",
+  "theme_color": "#080809",
+  "icons": [
+    {
+      "src": "./Assets/soft-wav-app-icon-dark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
