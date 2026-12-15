@@ -1,0 +1,421 @@
+<!-- AUTH OVERLAY -->
+<div id="authOverlay" style="position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem;">
+  <div style="width:100%;max-width:420px;">
+    <img src="./Assets/soft-wav-logo-transparent-dark.svg" alt="Soft WAV" style="display:block;width:100%;max-width:420px;height:140px;object-fit:cover;object-position:center 40%;margin:0 auto 0.35rem;">
+    <div style="font-size:0.55rem;font-family:'Manrope',monospace;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:1.6rem;text-align:center;">a curated space for sound and feeling</div>
+
+    <div id="authError" style="display:none;font-size:0.6rem;color:var(--red);margin-bottom:1rem;padding:0.6rem 0.8rem;border:1px solid rgba(220,220,220,0.3);border-radius:2px;"></div>
+
+    <div id="authIntro" style="display:block;">
+      <div class="auth-intro-summary">
+        <p>
+          Mood-first discovery for late-night soul and emotional R&B.
+        </p>
+        <button id="authIntroToggle" class="btn" type="button" aria-expanded="false" aria-controls="authIntroOptions" style="font-size:0.48rem;letter-spacing:0.08em;text-transform:uppercase;" onclick="toggleAuthLearnMore()">Learn more</button>
+        <div id="authIntroOptions" class="auth-intro-options" hidden>
+          <div class="auth-intro-actions">
+            <button id="appInfoToggle" class="btn" type="button" aria-expanded="false" aria-controls="appInfoDetails" style="font-size:0.48rem;letter-spacing:0.08em;text-transform:uppercase;" onclick="toggleAuthIntroDetails('appInfoDetails',this)">How the app works</button>
+            <button id="emailInfoToggle" class="btn" type="button" aria-expanded="false" aria-controls="emailInfoDetails" style="font-size:0.48rem;letter-spacing:0.08em;text-transform:uppercase;" onclick="toggleAuthIntroDetails('emailInfoDetails',this)">Email verification</button>
+          </div>
+          <div id="appInfoDetails" class="auth-intro-details" hidden>
+            Choose a feeling or describe a moment. Your artist pool shapes the playlist, and you can save it to your library.
+          </div>
+          <div id="emailInfoDetails" class="auth-intro-details" hidden>
+            Create an account with your email and password. Open the confirmation link we send, then return to Soft WAV and sign in with the same email and password.
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-top:0.9rem;">
+        <button class="btn btn-gold" style="width:100%;padding:0.7rem 0.7rem;font-size:0.52rem;" onclick="showLogin()">Continue</button>
+        <button class="btn" style="width:100%;padding:0.7rem 0.7rem;font-size:0.52rem;" onclick="showSignup()">Create account</button>
+      </div>
+      <div style="margin-top:0.65rem;">
+        <button class="btn" type="button" style="width:100%;padding:0.7rem;font-size:0.52rem;" onclick="continueAsGuest()">Explore as guest</button>
+        <div style="margin-top:0.45rem;text-align:center;font-size:0.5rem;line-height:1.6;color:var(--muted);">Create and play playlists freely. Sign in only when you want to save them.</div>
+      </div>
+    </div>
+
+    <!-- Login form -->
+    <div id="loginForm" style="display:none;">
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Sign in</div>
+      <div style="font-size:0.58rem;color:var(--muted);line-height:1.7;margin-bottom:1rem;">After email confirmation, sign in with the same address and password here.</div>
+      <div id="authActionMessage" role="status" hidden style="font-size:0.58rem;color:var(--text-soft);line-height:1.6;margin-bottom:1rem;padding:0.6rem 0.75rem;border:1px solid var(--border);"></div>
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Email</div>
+      <input id="authEmail" type="email" class="apikey-input" placeholder="you@example.com" style="margin-bottom:1rem;" onkeydown="authKeyDown(event)">
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Password</div>
+      <input id="authPassword" type="password" class="apikey-input" placeholder="••••••••" style="margin-bottom:1.5rem;" onkeydown="authKeyDown(event)">
+      <button class="btn btn-gold" style="width:100%;padding:0.75rem;margin-bottom:0.75rem;" onclick="signIn()">Sign in</button>
+      <button class="btn" style="width:100%;padding:0.6rem;font-size:0.58rem;" onclick="showSignup()">No account? Create one</button>
+      <button class="btn" style="width:100%;padding:0.6rem;font-size:0.58rem;margin-top:0.5rem;" onclick="showIntro()">Back to intro</button>
+    </div>
+
+    <!-- Signup form -->
+    <div id="signupForm" style="display:none;">
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Create account</div>
+      <div style="font-size:0.58rem;color:var(--muted);line-height:1.7;margin-bottom:1rem;">Create your account, confirm the email link, then come back and sign in again with your details.</div>
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Name</div>
+      <input id="signupName" type="text" class="apikey-input" placeholder="Your name" style="margin-bottom:1rem;" onkeydown="signupKeyDown(event)">
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Email</div>
+      <input id="signupEmail" type="email" class="apikey-input" placeholder="you@example.com" style="margin-bottom:1rem;" onkeydown="signupKeyDown(event)">
+      <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Password</div>
+      <input id="signupPassword" type="password" class="apikey-input" placeholder="Min 6 characters" style="margin-bottom:1.5rem;" onkeydown="signupKeyDown(event)">
+      <button class="btn btn-gold" style="width:100%;padding:0.75rem;margin-bottom:0.75rem;" onclick="signUp()">Create account</button>
+      <button class="btn" style="width:100%;padding:0.6rem;font-size:0.58rem;" onclick="showLogin()">Already have an account? Sign in</button>
+      <button class="btn" style="width:100%;padding:0.6rem;font-size:0.58rem;margin-top:0.5rem;" onclick="showIntro()">Back to intro</button>
+    </div>
+
+    <!-- Confirm email notice -->
+    <div id="confirmNotice" style="display:none;text-align:center;">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:300;margin-bottom:0.75rem;">Check your email</div>
+      <div style="font-size:0.6rem;color:var(--muted);line-height:1.7;margin-bottom:1.5rem;">We sent a confirmation link to your address. Click it to activate your account, then come back and sign in with the same email and password.</div>
+      <button class="btn" style="font-size:0.58rem;" onclick="showLogin()">Back to sign in</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN AI SETTINGS -->
+<div id="mainApp">
+<div class="modal-overlay" id="adminSettingsModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminSettingsTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="adminSettingsTitle">AI Settings</div>
+      <button class="detail-close" aria-label="Close AI settings" onclick="closeAdminSettings()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="mood-context-field">
+        <label for="adminAIProvider">Shared AI provider</label>
+        <select class="add-select" id="adminAIProvider" style="width:100%;">
+          <option value="openrouter">OpenRouter</option>
+          <option value="gemini">Gemini</option>
+        </select>
+      </div>
+      <div class="mood-context-field" style="margin-top:0.75rem;">
+        <label for="adminAIModel">Model</label>
+        <input class="add-input" id="adminAIModel" style="width:100%;" maxlength="120" value="google/gemini-3.5-flash-lite">
+      </div>
+      <div class="apikey-hint" style="margin-top:0.75rem;">Shared provider credentials are held by the server and are never displayed here. Model changes affect requests from this admin session.</div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeAdminSettings()">Cancel</button>
+        <button class="btn btn-gold" onclick="saveAdminAISettings()">Apply</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="playlist-manager-modal" id="adminConsoleModal">
+  <div class="playlist-output-inner" id="adminConsoleInner"></div>
+</div>
+
+<div class="modal-overlay" id="artistSuggestionModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="artistSuggestionTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="artistSuggestionTitle">Suggest an Artist</div>
+      <button class="detail-close" aria-label="Close suggestion form" onclick="closeArtistSuggestionModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="apikey-label" for="suggestedArtistName">Artist</label>
+      <input id="suggestedArtistName" class="apikey-input" maxlength="120" placeholder="Artist name">
+      <label class="apikey-label" for="artistSuggestionContext">Why should Soft WAV consider them?</label>
+      <textarea id="artistSuggestionContext" class="custom-mood-input" maxlength="1000" rows="4" placeholder="Describe the sound, mood, or connection that makes them fit."></textarea>
+      <div id="artistSuggestionStatus" class="apikey-hint" role="status"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeArtistSuggestionModal()">Cancel</button>
+        <button class="btn btn-gold" id="submitArtistSuggestionBtn" onclick="submitArtistSuggestion()">Send suggestion</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div style="display:flex;align-items:center;gap:0.75rem;">
+    <button class="btn" id="sidebarToggle" onclick="toggleSidebar()" title="Menu" style="padding:0.4rem 0.6rem;font-size:1rem;">☰</button>
+    <div class="brand-lockup" aria-label="Soft WAV">
+      <img class="brand-wordmark" src="./Assets/soft-wav-logo-transparent-dark.svg" alt="Soft WAV logo">
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="select-mode-toggle" id="selectModeToggle" onclick="toggleSelectMode()" title="Select artists">Select</button>
+    <button class="btn btn-gold" onclick="navigatePage('generate-playlist')">
+      <span class="header-action-label-desktop">Generate Playlist</span>
+      <span class="header-action-label-mobile">ADD</span>
+    </button>
+    <button class="btn" id="adminSettingsBtn" onclick="openAdminSettings()" title="AI Settings" style="display:none;font-size:0.9rem;padding:0.4rem 0.6rem;">⚙</button>
+    <button class="btn btn-gold" id="adminConsoleBtn" onclick="openAdminConsole()" title="Admin review" style="display:none;">Admin</button>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-nav">
+    <span class="sidebar-label">Browse</span>
+    <a class="sidebar-link" data-view="home" href="./home.html">
+      <span class="sidebar-icon">⌂</span>Home
+    </a>
+    <a class="sidebar-link" data-view="discover" href="./discover.html">
+      <span class="sidebar-icon">⌕</span>Discover
+    </a>
+    <a class="sidebar-link" data-view="artists" href="./artists.html">
+      <span class="sidebar-icon">◈</span>Artists<span class="sidebar-count" id="cnt-all"></span>
+    </a>
+    <a class="sidebar-link" data-view="library" href="./library.html">
+      <span class="sidebar-icon">▤</span>Library<span class="sidebar-count" id="cnt-saved"></span>
+    </a>
+
+    <div id="artistCollectionNav" style="display:none;">
+      <div class="sidebar-divider"></div>
+      <span class="sidebar-label">Artist collections</span>
+      <button class="sidebar-link" data-filter="all" onclick="setFilter('all',this)">
+        <span class="sidebar-icon">◈</span>All Artists
+      </button>
+      <button class="sidebar-link" data-filter="g1" onclick="setFilter('g1',this)">
+        <span class="sidebar-icon">◈</span>Your List<span class="sidebar-count" id="cnt-g1"></span>
+      </button>
+      <button class="sidebar-link" data-filter="g2" onclick="setFilter('g2',this)">
+        <span class="sidebar-icon">◈</span>Go Deeper<span class="sidebar-count" id="cnt-g2"></span>
+      </button>
+      <button class="sidebar-link" data-filter="g3" onclick="setFilter('g3',this)">
+        <span class="sidebar-icon">◈</span>Rising<span class="sidebar-count" id="cnt-g3"></span>
+      </button>
+      <button class="sidebar-link" data-filter="g4" onclick="setFilter('g4',this)">
+        <span class="sidebar-icon">◈</span>New Additions<span class="sidebar-count" id="cnt-g4"></span>
+      </button>
+      <button class="sidebar-link" data-filter="g5" onclick="setFilter('g5',this)">
+        <span class="sidebar-icon">◈</span>Classics<span class="sidebar-count" id="cnt-g5"></span>
+      </button>
+    </div>
+
+    <div class="sidebar-divider"></div>
+    <span class="sidebar-label">Tools</span>
+    <a class="sidebar-link" href="./generate%20playlist.html">
+      <span class="sidebar-icon">◇</span>Generate Playlist
+    </a>
+    <a class="sidebar-link" href="./suggest%20artist.html">
+      <span class="sidebar-icon">◇</span>Suggest Artist
+    </a>
+    <div class="sidebar-divider"></div>
+    <span class="sidebar-label">Connect</span>
+    <a class="sidebar-link instagram-link" href="https://www.instagram.com/softwav_curate/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @softwav_curate" title="Instagram @softwav_curate">
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+        <circle cx="12" cy="12" r="4"></circle>
+        <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"></circle>
+      </svg>
+    </a>
+    <div id="adminSidebarLinks" style="display:none;">
+      <div class="sidebar-divider"></div>
+      <span class="sidebar-label">Administration</span>
+      <button class="sidebar-link" onclick="openAdminConsole()"><span class="sidebar-icon">◇</span>Ratings &amp; Suggestions</button>
+      <button class="sidebar-link" onclick="openAdminSettings()"><span class="sidebar-icon">◇</span>AI Settings</button>
+    </div>
+  </div>
+  <div class="sidebar-account" id="sidebarAccount" style="display:none;">
+    <button class="sidebar-link" id="signOutBtn" type="button" onclick="signOut()">
+      <span class="sidebar-icon">↪</span>Sign out
+    </button>
+  </div>
+  <div class="sidebar-account" id="guestSidebarAccount" style="display:none;">
+    <button class="sidebar-link" type="button" onclick="openSignIn()">
+      <span class="sidebar-icon">↪</span>Sign in / create account
+    </button>
+  </div>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- MAIN -->
+<div class="main" id="mainContent">
+  <!-- Sections rendered by JS -->
+</div>
+
+<nav class="mobile-bottom-nav" aria-label="Main navigation">
+  <a class="mobile-nav-link" data-view="home" href="./home.html">
+    <span class="mobile-nav-icon" aria-hidden="true">⌂</span><span>Home</span>
+  </a>
+  <a class="mobile-nav-link" data-view="discover" href="./discover.html">
+    <span class="mobile-nav-icon" aria-hidden="true">⌕</span><span>Discover</span>
+  </a>
+  <a class="mobile-nav-link" data-view="artists" href="./artists.html">
+    <span class="mobile-nav-icon" aria-hidden="true">◈</span><span>Artists</span>
+  </a>
+  <a class="mobile-nav-link" data-view="library" href="./library.html">
+    <span class="mobile-nav-icon" aria-hidden="true">▤</span><span>Library</span>
+  </a>
+</nav>
+
+<div class="mini-player" id="miniPlayer" role="region" aria-label="Audio preview player" hidden>
+  <img class="mini-player-art" id="miniPlayerArt" alt="" src="./Assets/soft-wav-app-icon-dark.svg">
+  <div class="mini-player-meta">
+    <div class="mini-player-title" id="miniPlayerTitle"></div>
+    <div class="mini-player-artist" id="miniPlayerArtist"></div>
+  </div>
+  <div class="mini-player-controls">
+    <button class="mini-player-control" id="miniPlayerToggle" type="button" aria-label="Pause preview">Ⅱ</button>
+    <span class="mini-player-time" id="miniPlayerCurrentTime">0:00</span>
+    <input class="mini-player-seek" id="miniPlayerSeek" type="range" min="0" max="100" value="0" aria-label="Seek preview">
+    <span class="mini-player-time" id="miniPlayerDuration">0:00</span>
+    <button class="mini-player-control" id="miniPlayerStop" type="button" aria-label="Stop preview">■</button>
+  </div>
+</div>
+
+<!-- DETAIL OVERLAY -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-inner" id="detailInner"></div>
+</div>
+
+<!-- PLAYLIST GENERATOR MODAL -->
+<div class="modal-overlay" id="playlistModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="playlistModalTitle" tabindex="-1">
+    <div class="modal-header">
+      <div class="modal-title" id="playlistModalTitle">Generate a Playlist</div>
+      <button class="detail-close" aria-label="Close playlist generator" onclick="closePlaylistModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-step-label" id="moodStepLabel">Step 1 — Today's mood picks</div>
+      <div class="mood-presets" id="moodPresets" role="group" aria-labelledby="moodStepLabel"></div>
+      <label class="sr-only" for="customMood">Describe your own mood</label>
+      <input type="text" class="custom-mood-input" id="customMood" aria-label="Describe your own mood" placeholder="Or describe your own mood..." oninput="onCustomMoodInput()">
+
+      <details class="mood-context-details">
+        <summary>Add details (optional)</summary>
+        <div class="mood-context-fields">
+          <div class="mood-context-field">
+            <label for="ctxReferenceArtists">Artists to include as a reference</label>
+            <input id="ctxReferenceArtists" type="text" placeholder="e.g. Frank Ocean, SZA" oninput="updatePlaylistSetupSummary()">
+          </div>
+          <div class="mood-context-field">
+            <label for="ctxAvoidArtists">Artists to avoid</label>
+            <input id="ctxAvoidArtists" type="text" placeholder="e.g. Frank Ocean" oninput="updatePlaylistSetupSummary()">
+          </div>
+          <div class="mood-context-field">
+            <label for="ctxPlace">Setting or place</label>
+            <input id="ctxPlace" type="text" placeholder="e.g. driving, beach, downtown" oninput="updatePlaylistSetupSummary()">
+          </div>
+          <div class="mood-context-field">
+            <label for="ctxColor">Color or texture</label>
+            <input id="ctxColor" type="text" placeholder="e.g. blue, neon, warm" oninput="updatePlaylistSetupSummary()">
+          </div>
+          <div class="mood-context-field wide">
+            <label for="ctxExperience">Describe the moment</label>
+            <textarea id="ctxExperience" placeholder="What happened, where you were, and what it felt like..." oninput="updatePlaylistSetupSummary()"></textarea>
+          </div>
+        </div>
+      </details>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
+
+      <div class="modal-step-label" style="margin-bottom:0.5rem;">Step 2 — Artist pool &nbsp;<span id="artist-pool-count" style="color:var(--muted);font-size:0.5rem;letter-spacing:0.1em;"></span></div>
+      <div class="artist-pool-help">Selected artists seed discovery; connected artists can enter when they clear the Soft Wave score.</div>
+      <div style="display:flex;gap:0.4rem;margin-bottom:0.6rem;flex-wrap:wrap;align-items:center;">
+        <button class="btn" style="font-size:0.58rem;padding:0.35rem 0.65rem;" onclick="useYourListForPool()">Your List</button>
+        <button class="btn" style="font-size:0.58rem;padding:0.35rem 0.65rem;" onclick="resetArtistPool()">All artists</button>
+        <button class="btn" style="font-size:0.58rem;padding:0.35rem 0.65rem;" onclick="clearArtistPool()">Clear selection</button>
+        <button class="btn" style="font-size:0.52rem;padding:0.28rem 0.6rem;" id="suggestArtistsBtn" onclick="suggestArtistsForMood()">✦ Suggest for mood</button>
+      </div>
+      <div id="artistPoolChips" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:140px;overflow-y:auto;padding-right:0.25rem;"></div>
+      <details class="artist-picker-details">
+        <summary>Browse catalog artists</summary>
+        <label class="sr-only" for="artistPoolSearch">Search artists to add</label>
+        <input type="text" id="artistPoolSearch" class="custom-mood-input" style="margin-bottom:0.6rem;font-size:0.68rem;padding:0.6rem 0.75rem;margin-top:0;" aria-label="Search artists to add" placeholder="Search artists..." oninput="filterArtistChips(this.value)">
+        <div id="artistPoolResults" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:140px;overflow-y:auto;padding-right:0.25rem;margin-bottom:0.5rem;"></div>
+      </details>
+      <div id="artistSuggestions"></div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
+
+      <div class="modal-step-label">Step 3 — Track count</div>
+      <div class="length-options" style="flex-wrap:wrap;" role="group" aria-label="Playlist track count">
+        <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,5)">5 tracks</button>
+        <button type="button" class="length-btn selected" aria-pressed="true" onclick="selectLength(this,10)">10 tracks</button>
+        <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,15)">15 tracks</button>
+        <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,20)">20 tracks</button>
+        <label class="sr-only" for="customLengthInput">Custom number of tracks</label>
+        <input type="number" id="customLengthInput" min="1" max="50" class="add-input" style="width:92px;font-size:0.68rem;padding:0.55rem 0.65rem;flex:none;" aria-label="Custom number of tracks" placeholder="Custom" oninput="onCustomLengthInput(this)">
+      </div>
+
+      <div class="mood-context-fields" style="margin-top:1rem;">
+        <div class="mood-context-field">
+          <label for="playlistEnergy">Energy</label>
+          <select id="playlistEnergy" class="custom-mood-input" style="margin:0;">
+            <option value="low">Low and unhurried</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="high">High and lively</option>
+          </select>
+        </div>
+        <label class="mood-context-field" style="display:flex;align-items:center;gap:0.6rem;padding-top:1.3rem;">
+          <input type="checkbox" id="stayCloseToMood" checked>
+          Stay close to this mood
+        </label>
+      </div>
+
+      <div id="playlistSetupSummary" class="playlist-setup-summary" role="status" aria-live="polite"></div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closePlaylistModal()">Cancel</button>
+        <button class="btn btn-gold" onclick="generatePlaylist()" id="genPlaylistBtn">Generate</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYLIST OUTPUT MODAL -->
+<div class="playlist-output-modal" id="playlistOutputModal">
+  <div class="playlist-output-inner" id="playlistOutputInner"></div>
+</div>
+
+<!-- PLAYLIST MANAGER MODAL -->
+<div class="playlist-manager-modal" id="playlistManagerModal">
+  <div class="playlist-output-inner" id="playlistManagerInner"></div>
+</div>
+
+<!-- CHAT -->
+<button class="chat-btn" id="chatBtn" type="button" aria-label="Open Discovery Chat" aria-controls="chatPanel" aria-expanded="false" onclick="toggleChat()">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+  </svg>
+</button>
+
+<button class="chat-backdrop" id="chatBackdrop" type="button" aria-label="Close Discovery Chat" hidden onclick="toggleChat(false)"></button>
+
+<div class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" aria-hidden="true" inert>
+  <div class="chat-sheet-handle" aria-hidden="true"><span></span></div>
+  <div class="chat-header">
+    <div>
+      <div class="chat-title" id="chatTitle">Discovery Chat</div>
+      <div class="chat-subtitle">Find a sound for this moment.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      <button class="chat-quick-btn" id="chatDownloadBtn" type="button" onclick="openPlaylistManager()" style="display:none;font-size:0.55rem;padding:0.28rem 0.65rem;border-color:rgba(230,230,230,0.4);color:var(--accent)" title="My saved playlists">My Playlists</button>
+      <button class="detail-close chat-close" type="button" aria-label="Close Discovery Chat" style="position:static;" onclick="toggleChat(false)">✕</button>
+    </div>
+  </div>
+  <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+  <template id="chatWelcomeTemplate">
+    <div class="chat-welcome" id="chatWelcome">
+      <div class="chat-welcome-mark" aria-hidden="true">♫</div>
+      <div class="chat-welcome-eyebrow">Music for this moment</div>
+      <h2>What are you feeling?</h2>
+      <p>Share a mood, moment, or memory. I’ll help you find artists and tracks that fit.</p>
+    </div>
+  </template>
+  <div class="chat-quick-actions">
+    <button class="chat-quick-btn" type="button" onclick="surpriseMe()">✦ Surprise me</button>
+    <button class="chat-quick-btn" type="button" onclick="sendQuick('it\'s 2am and i can\'t sleep, feeling heavy — something dark and quiet but not aggressive')">Late night</button>
+    <button class="chat-quick-btn" type="button" onclick="sendQuick('sunday morning, slow start, coffee — something warm and unhurried, no intensity')">Sunday coffee</button>
+    <button class="chat-quick-btn" type="button" onclick="sendQuick('heartbreak that actually captures the feeling — raw and honest, not just sad pop')">Heartbreak</button>
+  </div>
+  <div class="chat-input-wrap">
+    <textarea class="chat-input" id="chatInput" rows="1" aria-label="Describe what you want to hear" placeholder="Describe a mood, moment, or memory…" onkeydown="chatKeyDown(event)"></textarea>
+    <button class="chat-send" type="button" onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<div class="copy-tooltip" id="copyTooltip">Copied to clipboard</div>
+
+<!-- SELECTION BAR -->
+<div class="select-bar" id="selectBar">
+  <span style="font-size:0.6rem;color:var(--muted);letter-spacing:0.08em;"><span id="selectCount">0</span> selected</span>
+  <button class="btn btn-gold" onclick="selectionToPlaylist()">Generate Playlist</button>
+  <button class="btn" onclick="selectionToChat()">Ask Chat</button>
+  <button class="btn" onclick="clearSelection()" style="color:var(--muted);">Clear</button>
+</div>

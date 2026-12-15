@@ -8,6 +8,23 @@ const corsHeaders = {
 
 const adminEmails = new Set(['lebea.delmon@gmail.com', 'deleelebea@gmail.com']);
 
+function getOpenRouterKeys() {
+  const keys = [
+    Deno.env.get('OPENROUTER_API_KEY_1'),
+    Deno.env.get('OPENROUTER_API_KEY_2'),
+    Deno.env.get('OPENROUTER_API_KEY_3'),
+    Deno.env.get('OPENROUTER_API_KEY_4'),
+    Deno.env.get('OPENROUTER_API_KEY_5'),
+    Deno.env.get('OPENROUTER_API_KEY_6'),
+    Deno.env.get('OPENROUTER_API_KEY_7'),
+    Deno.env.get('OPENROUTER_API_KEY'),
+  ]
+    .map((key) => typeof key === 'string' ? key.trim() : '')
+    .filter((key, index, allKeys) => Boolean(key) && allKeys.indexOf(key) === index);
+
+  return keys;
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return Response.json({ error: 'POST required' }, { status: 405, headers: corsHeaders });
@@ -53,19 +70,37 @@ Deno.serve(async (request) => {
     const temperature = Math.max(0, Math.min(1, Number(body.temperature) || 0.35));
 
     if (provider === 'openrouter') {
-      const key = Deno.env.get('OPENROUTER_API_KEY');
-      if (!key) return Response.json({ error: 'The shared AI service is not configured yet.' }, { status: 503, headers: corsHeaders });
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}`, 'X-Title': 'The Soft Wave' },
-        body: JSON.stringify({ model: requestedModel, messages, temperature, max_tokens: 2500 }),
-        signal: AbortSignal.timeout(45000),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) return Response.json({ error: data.error?.message || `AI provider returned HTTP ${response.status}.` }, { status: 502, headers: corsHeaders });
-      const text = data.choices?.[0]?.message?.content;
-      if (typeof text !== 'string' || !text.trim()) return Response.json({ error: 'The AI returned no text.' }, { status: 502, headers: corsHeaders });
-      return Response.json({ text }, { headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
+      const keys = getOpenRouterKeys();
+      if (!keys.length) return Response.json({ error: 'The shared AI service is not configured yet.' }, { status: 503, headers: corsHeaders });
+
+      let lastError = 'The AI provider did not return a response.';
+      for (const key of keys) {
+        try {
+          const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}`, 'X-Title': 'The Soft Wave' },
+            body: JSON.stringify({ model: requestedModel, messages, temperature, max_tokens: 2500 }),
+            signal: AbortSignal.timeout(45000),
+          });
+          const data = await response.json().catch(() => ({}));
+
+          if (response.ok) {
+            const text = data.choices?.[0]?.message?.content;
+            if (typeof text === 'string' && text.trim()) {
+              return Response.json({ text: text.trim() }, { headers: { ...corsHeaders, 'Cache-Control': 'no-store' } });
+            }
+            lastError = 'The AI returned no text.';
+          } else {
+            lastError = data.error?.message || `AI provider returned HTTP ${response.status}.`;
+          }
+        } catch (error) {
+          lastError = String(error);
+        }
+
+        console.warn(`OpenRouter key failed; trying the next configured key: ${lastError}`);
+      }
+
+      return Response.json({ error: lastError }, { status: 502, headers: corsHeaders });
     }
 
     if (provider === 'gemini') {

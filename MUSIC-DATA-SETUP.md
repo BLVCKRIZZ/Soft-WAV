@@ -23,6 +23,21 @@ Set one provider key once for every signed-in user:
 supabase secrets set AI_PROVIDER=openrouter AI_MODEL=google/gemini-3.5-flash-lite OPENROUTER_API_KEY=<provider-secret>
 ```
 
+For automatic key fallback, set up to seven OpenRouter keys:
+
+```sh
+supabase secrets set \
+  AI_PROVIDER=openrouter \
+  AI_MODEL=google/gemini-3.5-flash-lite \
+  OPENROUTER_API_KEY_1=<provider-secret-1> \
+  OPENROUTER_API_KEY_2=<provider-secret-2> \
+  OPENROUTER_API_KEY_3=<provider-secret-3> \
+  OPENROUTER_API_KEY_4=<provider-secret-4> \
+  OPENROUTER_API_KEY_5=<provider-secret-5> \
+  OPENROUTER_API_KEY_6=<provider-secret-6> \
+  OPENROUTER_API_KEY_7=<provider-secret-7>
+```
+
 Alternatively set `AI_PROVIDER=gemini` and `GEMINI_API_KEY=<provider-secret>`. `AI_ALLOWED_MODELS` is a comma-separated allowlist for admin model changes; if omitted, only `AI_MODEL` is allowed. The two admins are `lebea.delmon@gmail.com` and `deleelebea@gmail.com`; they can select the provider/model for their current browser session, but the server still enforces the model allowlist. Users do not see key/model settings or send provider keys from their browsers.
 
 Regular users are limited to 100 shared-AI requests per UTC day by default. Change this with the `AI_DAILY_REQUESTS_PER_USER` Edge Function secret. Admin AI calls are exempt. The daily counter is atomic and stored in Supabase.
