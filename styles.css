@@ -1835,6 +1835,37 @@
       text-size-adjust: 100%;
     }
 
+    header {
+      height: calc(64px + env(safe-area-inset-top));
+      min-height: calc(64px + env(safe-area-inset-top));
+      padding-top: env(safe-area-inset-top);
+      gap: 0.35rem;
+    }
+
+    .brand-lockup {
+      min-height: 36px;
+    }
+
+    .brand-wordmark {
+      height: 4.1rem;
+      max-width: 190px;
+    }
+
+    #headerUsername {
+      display: none !important;
+    }
+
+    .header-actions {
+      gap: 0.35rem;
+      min-width: 0;
+    }
+
+    .select-mode-toggle {
+      min-height: 38px;
+      padding: 0.38rem 0.55rem;
+      font-size: 0.55rem;
+    }
+
     input,
     select,
     textarea {
@@ -1864,6 +1895,70 @@
     .detail-inner,
     .detail-artist-meta {
       min-width: 0;
+    }
+
+    .detail-inner {
+      padding: 1.25rem 1rem calc(120px + env(safe-area-inset-bottom));
+    }
+
+    .detail-close {
+      top: max(0.75rem, env(safe-area-inset-top));
+      right: 0.75rem;
+    }
+
+    .detail-artist-header {
+      gap: 0.75rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .detail-art-thumb {
+      width: 72px;
+      height: 72px;
+    }
+
+    .detail-name {
+      font-size: 1.75rem;
+    }
+
+    .detail-about {
+      font-size: 1rem;
+      line-height: 1.55;
+    }
+
+    .audius-result {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 0.7rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+    }
+
+    .audius-result-art {
+      width: 52px;
+      height: 52px;
+      border-radius: 6px;
+    }
+
+    .audius-result-body {
+      width: 100%;
+    }
+
+    .audius-result-actions {
+      grid-column: 1 / -1;
+      margin-top: 0.65rem;
+    }
+
+    .audius-result-actions .row-middle,
+    .audius-result-actions .row-bottom {
+      gap: 0.4rem;
+    }
+
+    .audius-result-actions .btn,
+    .audius-result-actions .ai-track-link {
+      min-height: 44px;
+      padding: 0.55rem 0.45rem;
+      font-size: 0.48rem;
+      white-space: nowrap;
     }
 
     .detail-platform-grid {
@@ -1910,7 +2005,8 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.15rem;
-      padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+      min-height: calc(58px + env(safe-area-inset-bottom));
+      padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border);
       background: rgba(12,13,15,0.96);
       backdrop-filter: blur(18px);
@@ -1937,18 +2033,19 @@
     .mini-player {
       z-index: 185;
       right: 0.5rem;
-      bottom: calc(68px + env(safe-area-inset-bottom));
+      bottom: calc(62px + env(safe-area-inset-bottom));
       left: 0.5rem;
       transform: none;
       width: auto;
-      grid-template-columns: 36px minmax(70px, 0.7fr) minmax(180px, 1.3fr);
+      min-height: 58px;
+      grid-template-columns: 36px minmax(90px, 0.8fr) minmax(120px, 1.2fr);
       gap: 0.45rem;
       padding: 0.55rem;
     }
     .mini-player-art { width: 36px; height: 36px; }
-    .mini-player-controls { grid-template-columns: 32px 30px minmax(30px, 1fr) 30px 32px; gap: 0.2rem; }
+    .mini-player-controls { grid-template-columns: 32px 30px minmax(24px, 1fr) 30px 32px; gap: 0.12rem; }
     .mini-player-control { min-width: 30px; min-height: 32px; }
-    body.has-mini-player .main { padding-bottom: calc(145px + env(safe-area-inset-bottom)); }
+    body.has-mini-player .main { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
     .chat-btn { right: 1rem; bottom: calc(78px + env(safe-area-inset-bottom)); }
     .chat-backdrop:not([hidden]) { display: block; }
     .chat-panel {
@@ -2014,10 +2111,10 @@
   @media (max-width: 360px) {
     header { gap: 0.4rem; padding: 0 0.65rem; }
     header > div:first-child { gap: 0.4rem !important; }
-    .brand-wordmark { height: 4.5rem; }
+    .brand-wordmark { height: 3.7rem; max-width: 150px; }
     .header-actions { gap: 0.35rem; }
     .select-mode-toggle { padding: 0.28rem 0.45rem; }
-    .mini-player { grid-template-columns: 32px minmax(56px, 0.65fr) minmax(152px, 1.35fr); gap: 0.3rem; padding: 0.45rem; }
+    .mini-player { grid-template-columns: 32px minmax(52px, 0.65fr) minmax(110px, 1.35fr); gap: 0.25rem; padding: 0.45rem; }
     .mini-player-art { width: 32px; height: 32px; }
     .mini-player-controls { grid-template-columns: 30px 27px minmax(24px, 1fr) 27px 30px; gap: 0.12rem; }
     .mini-player-control { min-width: 28px; min-height: 30px; }
