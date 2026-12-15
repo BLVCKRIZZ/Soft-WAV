@@ -223,6 +223,7 @@ app.use(express.json());
 const allowedApiOrigins = new Set([
   'capacitor://localhost',
   'https://localhost',
+  'https://blvckrizz.github.io',
   ...String(process.env.CORS_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())

@@ -3,7 +3,10 @@
 // ============================================================
 
 const ADMIN_EMAILS = new Set(['lebea.delmon@gmail.com', 'deleelebea@gmail.com']);
-const API_BASE_URL = String(window.SOFTWAV_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE_URL = String(
+  window.SOFTWAV_API_BASE_URL ||
+  (window.location.hostname.endsWith('.github.io') ? 'https://soft-wav.onrender.com' : '')
+).replace(/\/+$/, '');
 let isAdmin = false;
 let selectedAIProvider = 'openrouter';
 let selectedAIModel = 'google/gemini-3.5-flash-lite';
@@ -164,13 +167,6 @@ async function callSharedAI(messages, temperature = 0.35) {
     throw new Error('Sign in to use the AI features.');
   }
 
-  const { data: userData, error: userError } = await _supabase.auth.getUser();
-  if (userError || !userData?.user) {
-    await _supabase.auth.signOut({ scope: 'local' });
-    openSignIn('Your account session was not found. Sign in again to continue.');
-    throw new Error('User not found. Please sign in again.');
-  }
-
   const { data, error } = await _supabase.functions.invoke('curator', {
     body: {
       messages,
@@ -187,10 +183,6 @@ async function callSharedAI(messages, temperature = 0.35) {
         detail = responseBody?.error || '';
       }
     } catch {}
-    if (/user not found|invalid refresh|jwt|sign-in|session/i.test(detail || error.message || '')) {
-      await _supabase.auth.signOut({ scope: 'local' });
-      openSignIn('Please sign in again to continue.');
-    }
     if (error.message?.includes('Failed to send a request to the Edge Function')) {
       throw new Error('The shared AI function is not deployed or reachable. Deploy the curator function to Supabase project mbecdcimfjodnjihfmwz.');
     }
