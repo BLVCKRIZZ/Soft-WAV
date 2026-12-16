@@ -421,6 +421,10 @@ async function generatePlaylist() {
   const customMood = document.getElementById('customMood').value.trim();
   const mood = customMood || selectedMood;
   if (!mood) { alert('Please select or type a mood first.'); return; }
+  if (!currentUser) {
+    openSignIn('Sign in to generate a playlist.');
+    return;
+  }
 
   const checkedIds = getActivePoolIds();
   if (checkedIds.length === 0) { alert('Please select at least one artist first. Browse the catalog to choose from the library.'); return; }
@@ -542,23 +546,27 @@ Return EXACTLY this JSON format and nothing else:
     let data;
     {
       const system = 'You are an editorial music curator. Return valid JSON and select only provided catalog track IDs.';
-      let raw = await callCurator(prompt, 0.2, system);
       try {
-        data = validatePlaylistResponse(parseModelJson(raw), candidates, selectedLength, avoidArtists);
-      } catch (validationError) {
+        let raw = await callCurator(prompt, 0.2, system);
         try {
-          raw = await callCurator(`${prompt}\n\nYour previous response failed validation: ${validationError.message} Return a corrected playlist with exactly ${selectedLength} distinct allowed track IDs.`, 0.1, system);
           data = validatePlaylistResponse(parseModelJson(raw), candidates, selectedLength, avoidArtists);
-        } catch (retryError) {
-          console.warn('AI playlist selection failed validation; using ranked candidates.', retryError);
-          data = {
-            title: `${mood.charAt(0).toUpperCase() + mood.slice(1)} — a soft wave`,
-            tracks: candidates.slice(0, selectedLength).map(track => ({
-              ...track,
-              reason: buildTrackReason(track, mood)
-            }))
-          };
+        } catch (validationError) {
+          try {
+            raw = await callCurator(`${prompt}\n\nYour previous response failed validation: ${validationError.message} Return a corrected playlist with exactly ${selectedLength} distinct allowed track IDs.`, 0.1, system);
+            data = validatePlaylistResponse(parseModelJson(raw), candidates, selectedLength, avoidArtists);
+          } catch (retryError) {
+            throw retryError;
+          }
         }
+      } catch (aiError) {
+        console.warn('AI playlist selection unavailable; using ranked candidates.', aiError);
+        data = {
+          title: `${mood.charAt(0).toUpperCase() + mood.slice(1)} — a soft wave`,
+          tracks: candidates.slice(0, selectedLength).map(track => ({
+            ...track,
+            reason: buildTrackReason(track, mood)
+          }))
+        };
       }
     }
     data.tracks = await completeVerifiedPlaylistTracks(data.tracks, availableTracks, selectedLength, mood);

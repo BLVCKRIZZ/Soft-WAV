@@ -222,6 +222,21 @@ function setMiniPlayer(track, provider, audio) {
       showTooltip('This audio preview is no longer available.');
     }
   });
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title || track.track || 'Audio preview',
+      artist,
+      album: provider,
+      artwork: artwork ? [{ src: artwork, sizes: '512x512', type: 'image/jpeg' }] : []
+    });
+    navigator.mediaSession.setActionHandler('play', () => toggleMiniPlayerPlayback());
+    navigator.mediaSession.setActionHandler('pause', () => toggleMiniPlayerPlayback());
+    navigator.mediaSession.setActionHandler('stop', () => {
+      savedPlaylistPlayback = null;
+      clearInjectedAudio();
+    });
+  }
+  window.SoftWavNative?.hapticSuccess();
   updateMiniPlayer(audio);
 }
 

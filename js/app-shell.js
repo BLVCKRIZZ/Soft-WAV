@@ -1,6 +1,47 @@
 (() => {
   const appRoot = document.getElementById('appRoot');
   const appLoading = document.getElementById('appLoading');
+  let deferredInstallPrompt = null;
+  const installBanner = document.createElement('aside');
+  installBanner.className = 'pwa-install-banner';
+  installBanner.hidden = true;
+  installBanner.innerHTML =
+    '<span><strong>Install Soft WAV</strong><small>Keep it on your home screen</small></span>' +
+    '<button type="button" class="pwa-install-button">Install</button>' +
+    '<button type="button" class="pwa-install-close" aria-label="Dismiss install prompt">×</button>';
+  document.body.appendChild(installBanner);
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (!window.matchMedia('(display-mode: standalone)').matches) installBanner.hidden = false;
+  });
+
+  installBanner.querySelector('.pwa-install-button').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => {});
+    deferredInstallPrompt = null;
+    installBanner.hidden = true;
+  });
+  installBanner.querySelector('.pwa-install-close').addEventListener('click', () => {
+    installBanner.hidden = true;
+  });
+
+  const offlineBanner = document.createElement('aside');
+  offlineBanner.className = 'offline-banner';
+  offlineBanner.textContent = 'You are offline. Saved listening and cached pages are still available.';
+  offlineBanner.hidden = navigator.onLine;
+  document.body.appendChild(offlineBanner);
+  window.addEventListener('online', () => { offlineBanner.hidden = true; });
+  window.addEventListener('offline', () => { offlineBanner.hidden = false; });
+  if ('serviceWorker' in navigator && window.location.protocol !== 'capacitor:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((error) => {
+        console.warn('Soft WAV offline support could not be enabled:', error);
+      });
+    });
+  }
   const scripts = [
     './js/data.js',
     './js/state.js',

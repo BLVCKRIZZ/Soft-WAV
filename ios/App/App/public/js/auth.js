@@ -171,6 +171,58 @@ async function signOut() {
   await _supabase.auth.signOut();
 }
 
+async function deleteAccount() {
+  if (!window.confirm('Permanently delete your Soft WAV account and its saved data? This cannot be undone.')) return;
+
+  const { data: { session }, error: sessionError } = await _supabase.auth.getSession();
+  if (sessionError) {
+    window.alert(`Could not verify your session: ${sessionError.message}`);
+    return;
+  }
+  if (!session) {
+    window.alert('Please sign in again before deleting your account.');
+    openSignIn();
+    return;
+  }
+
+  const button = document.getElementById('deleteAccountBtn');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Deleting account...';
+  }
+
+  try {
+    const response = await fetch(apiUrl('/api/account'), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    const result = response.status === 204 ? {} : await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || `Account deletion failed (HTTP ${response.status}).`);
+    }
+
+    const { error: signOutError } = await _supabase.auth.signOut({ scope: 'local' });
+    localStorage.clear();
+    sessionStorage.clear();
+    if (signOutError) {
+      window.alert(`Your account was deleted, but this device could not clear its sign-in session: ${signOutError.message}. Restart the app.`);
+      window.location.reload();
+      return;
+    }
+
+    window.alert('Your account and saved account data were deleted.');
+    window.location.reload();
+  } catch (error) {
+    console.error('Account deletion failed:', error);
+    window.alert(error instanceof Error ? error.message : 'Account deletion failed. Please try again.');
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.innerHTML = '<span class="sidebar-icon">×</span>Delete account';
+    }
+  }
+}
+
 function syncAccessControls(user) {
   currentUser = user || null;
   isAdmin = Boolean(user?.email && ADMIN_EMAILS.has(user.email.toLowerCase()));

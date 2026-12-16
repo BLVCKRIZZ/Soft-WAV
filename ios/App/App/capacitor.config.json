@@ -6,5 +6,24 @@
 		"androidScheme": "https",
 		"iosScheme": "capacitor"
 	},
-	"packageClassList": []
+	"plugins": {
+		"StatusBar": {
+			"style": "DARK",
+			"backgroundColor": "#080809",
+			"overlaysWebView": false
+		},
+		"SplashScreen": {
+			"launchShowDuration": 1800,
+			"launchAutoHide": false,
+			"backgroundColor": "#080809",
+			"androidSplashResourceName": "splash",
+			"showSpinner": false
+		}
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"HapticsPlugin",
+		"SplashScreenPlugin",
+		"StatusBarPlugin"
+	]
 }

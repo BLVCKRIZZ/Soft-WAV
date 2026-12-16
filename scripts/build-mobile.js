@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
+const esbuild = require('esbuild');
 
 const root = path.resolve(__dirname, '..');
 const webDir = path.join(root, 'www');
@@ -37,7 +38,24 @@ function validateApiBaseUrl(value) {
 }
 
 const apiOrigin = validateApiBaseUrl(apiBaseUrl);
-const files = ['index.html', 'app-shell.html', 'styles.css', 'recommendation-engine.js', 'privacy.html', 'delete-account.html'];
+const files = [
+  'index.html',
+  'home.html',
+  'discover.html',
+  'artists.html',
+  'library.html',
+  'generate playlist.html',
+  'suggest artist.html',
+  'the-soft-wave.html',
+  'app-shell.html',
+  'styles.css',
+  'recommendation-engine.js',
+  'privacy.html',
+  'delete-account.html',
+  'manifest.webmanifest',
+  'sw.js',
+  'favicon.ico',
+];
 const directories = ['Assets', 'js'];
 
 for (const item of [...files, ...directories]) {
@@ -66,13 +84,26 @@ if (!indexHtml.includes(appScript)) {
 
 indexHtml = indexHtml.replace(
   appScript,
-  '  <script src="./runtime-config.js"></script>\n' + appScript
+  '  <script src="./runtime-config.js"></script>\n' +
+  '  <script src="./js/native-app.js"></script>\n' +
+  appScript
 );
 fs.writeFileSync(indexPath, indexHtml);
 fs.writeFileSync(
   path.join(webDir, 'runtime-config.js'),
   `window.SOFTWAV_API_BASE_URL = ${JSON.stringify(apiOrigin)};\n`
 );
+
+fs.mkdirSync(path.join(webDir, 'js'), { recursive: true });
+esbuild.buildSync({
+  entryPoints: [path.join(root, 'native-app-entry.js')],
+  outfile: path.join(webDir, 'js', 'native-app.js'),
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: ['es2022'],
+  minify: true,
+});
 
 if (!apiOrigin) {
   console.warn('Built mobile assets without an API origin. Set SOFTWAV_API_BASE_URL and run npm run cap:sync before testing or release.');
