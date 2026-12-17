@@ -257,6 +257,97 @@ function syncAccessControls(user) {
 
 setupMiniPlayerControls();
 
+let streamingServiceSelectionRequired = false;
+
+function showStreamingServiceDialog(dialog) {
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) dialog.showModal();
+    return;
+  }
+  dialog.classList.add('is-fallback-open');
+  dialog.setAttribute('open', '');
+  document.body.classList.add('streaming-service-fallback-open');
+}
+
+function hideStreamingServiceDialog(dialog) {
+  if (typeof dialog.close === 'function' && dialog.open) {
+    dialog.close();
+    return;
+  }
+  dialog.classList.remove('is-fallback-open');
+  dialog.removeAttribute('open');
+  document.body.classList.remove('streaming-service-fallback-open');
+}
+
+function updateStreamingServiceChoiceUI() {
+  const selected = document.querySelector('input[name="preferredStreamingService"]:checked');
+  document.getElementById('streamingServiceContinue').disabled = !selected;
+  document.querySelectorAll('.streaming-service-option').forEach((option) => {
+    option.classList.toggle('selected', option.querySelector('input')?.checked === true);
+  });
+  document.getElementById('streamingServiceStatus').textContent = '';
+}
+
+function openStreamingServiceSettings(required = false) {
+  const dialog = document.getElementById('streamingServiceDialog');
+  streamingServiceSelectionRequired = required;
+  document.getElementById('streamingServiceTitle').textContent = required
+    ? 'Where do you listen?'
+    : 'Your streaming service';
+  document.getElementById('streamingServiceDescription').textContent = required
+    ? 'Choose your music service. Song links throughout Soft WAV will open there.'
+    : 'Choose where your song links should open. You can change this any time.';
+  document.getElementById('streamingServiceClose').hidden = required;
+  document.getElementById('streamingServiceContinue').textContent = required ? 'Continue' : 'Save preference';
+
+  const selectedService = getPreferredStreamingServiceKey();
+  document.querySelectorAll('input[name="preferredStreamingService"]').forEach((input) => {
+    input.checked = input.value === selectedService;
+  });
+  document.getElementById('streamingServiceStatus').textContent = '';
+  updateStreamingServiceChoiceUI();
+  showStreamingServiceDialog(dialog);
+  if (!selectedService) dialog.querySelector('input[name="preferredStreamingService"]')?.focus();
+}
+
+function closeStreamingServiceSettings() {
+  if (streamingServiceSelectionRequired) return;
+  hideStreamingServiceDialog(document.getElementById('streamingServiceDialog'));
+}
+
+function saveStreamingServiceChoice() {
+  const selected = document.querySelector('input[name="preferredStreamingService"]:checked');
+  if (!selected) {
+    document.getElementById('streamingServiceStatus').textContent = 'Choose a service to continue.';
+    return;
+  }
+
+  const persisted = setStreamingServicePreference(selected.value);
+  updateStreamingServiceLinks();
+  hideStreamingServiceDialog(document.getElementById('streamingServiceDialog'));
+  streamingServiceSelectionRequired = false;
+  if (!persisted) showTooltip('Your service choice is active for this visit, but could not be saved in this browser.');
+}
+
+function initializeStreamingServicePreference() {
+  const dialog = document.getElementById('streamingServiceDialog');
+  dialog.addEventListener('cancel', (event) => {
+    if (streamingServiceSelectionRequired) event.preventDefault();
+  });
+  document.querySelectorAll('[data-streaming-service-logo]').forEach((logo) => {
+    logo.innerHTML = renderStreamingServiceIcon(logo.dataset.streamingServiceLogo);
+  });
+  document.querySelectorAll('input[name="preferredStreamingService"]').forEach((input) => {
+    input.addEventListener('change', updateStreamingServiceChoiceUI);
+  });
+
+  updateStreamingServiceControl();
+  if (getPreferredStreamingServiceKey()) updateStreamingServiceLinks();
+  else openStreamingServiceSettings(true);
+}
+
+requestAnimationFrame(initializeStreamingServicePreference);
+
 let emailConfirmationReturnHandled = false;
 function handleEmailConfirmationReturn(event, session) {
   if (!emailConfirmationReturn || emailConfirmationReturnHandled

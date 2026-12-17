@@ -297,8 +297,6 @@ function renderPlaylistEditor(id) {
 
   const tracksHtml = pl.tracks.map((t, i) => {
     const raw = t.artist + ' ' + t.track;
-    const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(raw)}`;
-    const appleUrl = `https://music.apple.com/search?term=${appleQ(raw)}`;
     const artistArg = escapeHtml(JSON.stringify(t.artist));
     const trackArg = escapeHtml(JSON.stringify(t.track));
     return `<div class="editable-track" id="track-row-${id}-${i}">
@@ -315,8 +313,7 @@ function renderPlaylistEditor(id) {
           <button type="button" class="ai-track-link" onclick="updateSavedTrackFeedback('${id}',${i},1)">More like this</button>
           <button type="button" class="ai-track-link" onclick="updateSavedTrackFeedback('${id}',${i},-1)">Less like this</button>
           <button type="button" class="ai-track-link" onclick="removeTrackFromSaved('${id}',${i})">Remove</button>
-          <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
-          <a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
+          ${renderStreamingServiceLink(raw)}
         </div>
       </div>
     </div>`;

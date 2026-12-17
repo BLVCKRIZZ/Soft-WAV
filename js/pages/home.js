@@ -48,14 +48,11 @@ function renderHomeDailyTracks(container, tracks) {
     const mood = track.dailyMood || findCatalogArtist(artistName)?.moods?.[0] || 'Soulful';
     const artwork = safeMusicLink(track.artwork || track.album?.cover || '', HOME_DAILY_IMAGE_HOSTS);
     const query = `${artistName} ${trackTitle}`;
-    const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(query)}`;
-    const appleMusicUrl = `https://music.apple.com/search?term=${appleQ(query)}`;
-    const safeTrackJson = escapeHtml(JSON.stringify(track));
 
     return `<article class="home-daily-card ${index === 0 ? 'home-daily-card-lead' : ''}">
       <div class="home-daily-artwork">
         ${artwork ? `<img src="${escapeHtml(artwork)}" alt="Cover art for ${escapeHtml(trackTitle)}" loading="lazy">` : '<span class="home-daily-artwork-fallback" aria-hidden="true">Soft WAV</span>'}
-        <button type="button" class="home-daily-artwork-play" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playDeezerPreview(${safeTrackJson})">
+        <button type="button" class="home-daily-artwork-play" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artistName))},${escapeHtml(JSON.stringify(trackTitle))})">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.8v10.4a.8.8 0 0 0 1.2.7l8.4-5.2a.8.8 0 0 0 0-1.4l-8.4-5.2a.8.8 0 0 0-1.2.7Z" fill="currentColor"/></svg>
         </button>
       </div>
@@ -64,8 +61,7 @@ function renderHomeDailyTracks(container, tracks) {
         <h3>${escapeHtml(trackTitle)}</h3>
         <p>${escapeHtml(artistName)} <span aria-hidden="true">·</span> ${escapeHtml(albumTitle)}</p>
         <div class="home-daily-card-actions">
-          <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer">Spotify</a>
-          <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer">Apple Music</a>
+          ${renderStreamingServiceLink(query, 'home-streaming-link')}
         </div>
       </div>
     </article>`;

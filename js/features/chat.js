@@ -686,8 +686,8 @@ async function sendChat() {
     let renderedReply = linkifyReply(reply);
     const proposedTracks = extractTracksFromChatHTML(renderedReply);
     let verifiedTracks = [];
+    let verificationUnavailable = false;
     if (proposedTracks.length) {
-      let verificationUnavailable = false;
       try {
         verifiedTracks = await verifyTracksWithDeezer(proposedTracks);
       } catch (error) {
@@ -695,29 +695,30 @@ async function sendChat() {
         console.warn('Chat track verification failed:', error);
       }
 
-      const verifiedKeys = new Set(verifiedTracks.map(track => getTrackFeedbackKey(track)));
-      let removedCount = 0;
-      const verifiedLines = renderedReply.split(/<br\s*\/?\s*>/i).filter(line => {
-        if (!/href=["']https:\/\/open\.spotify\.com\/search\//i.test(line)) return true;
-        const lineTracks = extractTracksFromChatHTML(line);
-        const isVerified = lineTracks.length > 0 && lineTracks.every(track =>
-          verifiedKeys.has(getTrackFeedbackKey(track))
-        );
-        if (!isVerified) removedCount += Math.max(1, lineTracks.length);
-        return isVerified;
-      });
+      if (verificationUnavailable) {
+        renderedReply += '<br><div class="detail-sound" role="status">Deezer verification is temporarily unavailable. Track links remain available, and previews will try Apple Music and Audius.</div>';
+      } else {
+        const verifiedKeys = new Set(verifiedTracks.map(track => getTrackFeedbackKey(track)));
+        let removedCount = 0;
+        const verifiedLines = renderedReply.split(/<br\s*\/?\s*>/i).filter(line => {
+          if (!/href=["']https:\/\/open\.spotify\.com\/search\//i.test(line)) return true;
+          const lineTracks = extractTracksFromChatHTML(line);
+          const isVerified = lineTracks.length > 0 && lineTracks.every(track =>
+            verifiedKeys.has(getTrackFeedbackKey(track))
+          );
+          if (!isVerified) removedCount += Math.max(1, lineTracks.length);
+          return isVerified;
+        });
 
-      if (removedCount) {
-        const message = verificationUnavailable
-          ? 'Deezer could not be reached, so unverified song suggestions were left out.'
-          : `${removedCount} song suggestion${removedCount === 1 ? ' was' : 's were'} left out because Deezer could not confirm them.`;
-        verifiedLines.push(`<div class="detail-sound" role="status">${message}</div>`);
+        if (removedCount) {
+          verifiedLines.push(`<div class="detail-sound" role="status">${removedCount} song suggestion${removedCount === 1 ? ' was' : 's were'} left out because Deezer could not confirm them.</div>`);
+        }
+        renderedReply = verifiedLines.join('<br>');
       }
-      renderedReply = verifiedLines.join('<br>');
     }
 
     const visibleReply = renderedReply.replace(/<span class="chat-track-source" hidden>[\s\S]*?<\/span>/gi, '');
-    const chatTracks = verifiedTracks.map(track => ({
+    const chatTracks = (verificationUnavailable ? proposedTracks : verifiedTracks).map(track => ({
       artist: track.artist,
       track: track.track,
       links: track.links || {}
@@ -896,14 +897,11 @@ function renderChatTrackCard(track) {
   const artist = String(track.artist || '').trim();
   const title = String(track.track || '').trim();
   const query = `${artist} ${title}`.trim();
-  const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(query)}`;
-  const appleUrl = `https://music.apple.com/search?term=${appleQ(query)}`;
   return `<div class="chat-track-card">
     <div class="chat-track-card-copy"><span class="chat-track-card-artist">${escapeHtml(artist)}</span><span class="chat-track-card-title">${escapeHtml(title)}</span></div>
     <div class="chat-track-card-actions">
       <button type="button" class="ai-track-link" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist))},${escapeHtml(JSON.stringify(title))})">Preview</button>
-      <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
-      <a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
+      ${renderStreamingServiceLink(query)}
     </div>
   </div>`;
 }
@@ -911,6 +909,8 @@ function renderChatTrackCard(track) {
 async function playChatTrackPreview(artist, track) {
   const playedOnDeezer = await playDeezerTrackPreview(artist, track);
   if (playedOnDeezer) return;
+  const playedOnAppleMusic = await playAppleMusicTrackPreview(artist, track);
+  if (playedOnAppleMusic) return;
   await previewAudiusMatch(artist, track);
 }
 

@@ -78,6 +78,44 @@
   </div>
 </div>
 
+<dialog class="streaming-service-dialog" id="streamingServiceDialog" role="dialog" aria-modal="true" aria-labelledby="streamingServiceTitle" aria-describedby="streamingServiceDescription" tabindex="-1">
+  <section class="streaming-service-dialog-content">
+    <button class="streaming-service-close" id="streamingServiceClose" type="button" aria-label="Close streaming service settings" onclick="closeStreamingServiceSettings()" hidden>×</button>
+    <div class="streaming-service-eyebrow">YOUR LISTENING, YOUR WAY</div>
+    <h1 id="streamingServiceTitle">Where do you listen?</h1>
+    <p id="streamingServiceDescription">Choose your music service. Song links throughout Soft WAV will open there.</p>
+    <fieldset class="streaming-service-options" aria-label="Choose a streaming service">
+      <label class="streaming-service-option">
+        <input type="radio" name="preferredStreamingService" value="spotify">
+        <span class="streaming-service-option-logo" data-streaming-service-logo="spotify"></span>
+        <span class="streaming-service-option-name">Spotify</span>
+        <span class="streaming-service-option-check" aria-hidden="true"></span>
+      </label>
+      <label class="streaming-service-option">
+        <input type="radio" name="preferredStreamingService" value="appleMusic">
+        <span class="streaming-service-option-logo" data-streaming-service-logo="appleMusic"></span>
+        <span class="streaming-service-option-name">Apple Music</span>
+        <span class="streaming-service-option-check" aria-hidden="true"></span>
+      </label>
+      <label class="streaming-service-option">
+        <input type="radio" name="preferredStreamingService" value="youtubeMusic">
+        <span class="streaming-service-option-logo" data-streaming-service-logo="youtubeMusic"></span>
+        <span class="streaming-service-option-name">YouTube Music</span>
+        <span class="streaming-service-option-check" aria-hidden="true"></span>
+      </label>
+      <label class="streaming-service-option">
+        <input type="radio" name="preferredStreamingService" value="deezer">
+        <span class="streaming-service-option-logo" data-streaming-service-logo="deezer"></span>
+        <span class="streaming-service-option-name">Deezer</span>
+        <span class="streaming-service-option-check" aria-hidden="true"></span>
+      </label>
+    </fieldset>
+    <p class="streaming-service-note">This only sets your link destination. Soft WAV won’t connect to your account.</p>
+    <div class="streaming-service-status" id="streamingServiceStatus" role="status" aria-live="polite"></div>
+    <button class="btn btn-gold streaming-service-continue" id="streamingServiceContinue" type="button" disabled onclick="saveStreamingServiceChoice()">Continue</button>
+  </section>
+</dialog>
+
 <!-- ADMIN AI SETTINGS -->
 <div id="mainApp">
 <div class="modal-overlay" id="adminSettingsModal">
@@ -140,6 +178,11 @@
     </button>
   </div>
   <div class="header-actions">
+    <button class="streaming-service-control" id="streamingServiceControl" type="button" onclick="openStreamingServiceSettings()" hidden>
+      <span class="streaming-service-icon" id="streamingServiceControlIcon" aria-hidden="true"></span>
+      <span id="streamingServiceControlName"></span>
+      <span class="streaming-service-control-chevron" aria-hidden="true">⌄</span>
+    </button>
     <button class="select-mode-toggle" id="selectModeToggle" onclick="toggleSelectMode()" title="Select artists">Select</button>
     <button class="btn btn-gold" onclick="navigatePage('generate-playlist')">
       <span class="header-action-label-desktop">Generate Playlist</span>
