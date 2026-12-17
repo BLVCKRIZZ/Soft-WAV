@@ -1861,7 +1861,7 @@
   .home-daily-card:nth-child(2) { animation-delay: 90ms; }
   .home-daily-card:nth-child(3) { animation-delay: 180ms; }
   .home-daily-artwork {
-    --orbit-radius: clamp(54px, 7vw, 82px);
+    --orbit-radius: clamp(43px, calc(8vw - 21px), 71px);
     position: relative;
     overflow: hidden;
     display: grid;
@@ -1878,14 +1878,13 @@
   .home-daily-artwork::after {
     position: absolute;
     z-index: 3;
-    top: calc(50% - 3px);
-    left: calc(50% - 3px);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 12px rgba(255,255,255,0.9);
+    top: calc(50% - 28px);
+    left: calc(50% - 28px);
+    width: 56px;
+    height: 56px;
+    background: url("./Assets/soft-wav-logo-transparent-dark.svg") center / contain no-repeat;
     content: "";
+    filter: drop-shadow(0 0 4px rgba(255,255,255,0.42));
     opacity: 0;
     pointer-events: none;
   }
@@ -2055,7 +2054,7 @@
     .home-daily-card-lead .home-daily-artwork {
       width: clamp(132px, 40vw, 162px);
     }
-    .home-daily-artwork { --orbit-radius: 65px; }
+    .home-daily-artwork { --orbit-radius: clamp(45px, calc(20vw - 21px), 60px); }
     .home-daily-artwork-play { opacity: 1; transform: scale(1); }
     .home-daily-card:hover .home-daily-artwork,
     .home-daily-card:focus-within .home-daily-artwork { transform: none; }
@@ -2073,6 +2072,7 @@
     .home-daily-card-lead { flex-basis: 82%; }
     .home-daily-artwork,
     .home-daily-card-lead .home-daily-artwork { width: clamp(132px, 42vw, 150px); }
+    .home-daily-artwork { --orbit-radius: clamp(45px, calc(21vw - 21px), 54px); }
     .home-daily-card-copy p { font-size: 0.58rem; }
   }
   @media (prefers-reduced-motion: reduce) {
