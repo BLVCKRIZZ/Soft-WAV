@@ -6,6 +6,7 @@ const {
   addTrackToPlaylist,
   buildTrackFeedbackKey,
   findExactDeezerTrackMatch,
+  getDailyTrackSuggestions,
 } = require('./recommendation-engine.js');
 
 test('findExactDeezerTrackMatch requires both the artist and title to match', () => {
@@ -18,6 +19,25 @@ test('findExactDeezerTrackMatch requires both the artist and title to match', ()
   assert.equal(findExactDeezerTrackMatch({ artist: 'Leon Thomas', track: 'Mutt' }, deezerTracks), deezerTracks[0]);
   assert.equal(findExactDeezerTrackMatch({ artist: 'Leon Thomas', track: 'Mutt Live' }, deezerTracks), null);
   assert.equal(findExactDeezerTrackMatch({ artist: 'Leon Thomas Jr.', track: 'Mutt' }, deezerTracks), null);
+});
+
+test('daily track picks stay stable for a day and rotate without repeating yesterday', () => {
+  const artists = Array.from({ length: 8 }, (_, index) => ({
+    name: `Artist ${index}`,
+    moods: ['warm', 'late night'],
+    tracks: [`Track ${index} A`, `Track ${index} B`],
+  }));
+  const today = new Date(2026, 11, 17);
+  const tomorrow = new Date(2026, 11, 18);
+
+  const firstPicks = getDailyTrackSuggestions(artists, 3, today);
+  const repeatPicks = getDailyTrackSuggestions(artists, 3, today);
+  const nextPicks = getDailyTrackSuggestions(artists, 3, tomorrow);
+
+  assert.deepEqual(repeatPicks, firstPicks);
+  assert.equal(new Set(firstPicks.map(track => track.trackKey)).size, 3);
+  assert.ok(nextPicks.every(track => !firstPicks.some(previous => previous.trackKey === track.trackKey)));
+  assert.equal(getDailyTrackSuggestions(artists, 3, new Date('invalid')).length, 0);
 });
 
 test('rankTrackMatches favors vibe-fit deep cuts before obvious radio hits', () => {

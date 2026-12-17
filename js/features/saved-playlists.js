@@ -234,7 +234,7 @@ function renderPlaylistGrid() {
           <div class="playlist-eyebrow">Soft WAV · My Playlists</div>
           <div class="playlist-title" style="font-size:2rem;">My Playlists</div>
         </div>
-        <button class="btn" onclick="closePlaylistManager()">← Close</button>
+        <button class="btn" onclick="closePlaylistManager()">Close</button>
       </div>
       <div style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--muted);font-style:italic;">
         No saved playlists yet — generate one and hit Save.
@@ -263,7 +263,7 @@ function renderPlaylistGrid() {
         <div class="playlist-title" style="font-size:2rem;">My Playlists</div>
         <div class="playlist-meta">${savedPlaylists.length} saved</div>
       </div>
-      <button class="btn" onclick="closePlaylistManager()">← Close</button>
+      <button class="btn" onclick="closePlaylistManager()">Close</button>
     </div>
     <div class="saved-playlists-grid">${cardsHtml}</div>
     <div style="height:3rem;"></div>`;
@@ -310,13 +310,13 @@ function renderPlaylistEditor(id) {
         ${t.reason ? `<div style="font-family:'Cormorant Garamond',serif;font-size:0.85rem;font-style:italic;color:rgba(255,255,255,0.55);line-height:1.5;margin-bottom:0.35rem;">${escapeHtml(t.reason)}</div>` : ''}
         ${t.replacementReason ? `<div class="playlist-meta">${escapeHtml(t.replacementReason)}</div>` : ''}
         <div style="display:flex;gap:0.4rem;">
-          <button type="button" class="ai-track-link" aria-label="Preview ${escapeHtml(t.track)} by ${escapeHtml(t.artist)}" onclick="playDeezerTrackPreview(${artistArg},${trackArg})">▶ Preview</button>
+          <button type="button" class="ai-track-link" aria-label="Preview ${escapeHtml(t.track)} by ${escapeHtml(t.artist)}" onclick="playChatTrackPreview(${artistArg},${trackArg})">Preview</button>
           <button type="button" class="ai-track-link" onclick="replaceSavedTrack('${id}',${i})">Replace</button>
           <button type="button" class="ai-track-link" onclick="updateSavedTrackFeedback('${id}',${i},1)">More like this</button>
           <button type="button" class="ai-track-link" onclick="updateSavedTrackFeedback('${id}',${i},-1)">Less like this</button>
           <button type="button" class="ai-track-link" onclick="removeTrackFromSaved('${id}',${i})">Remove</button>
-          <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>
-          <a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>
+          <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
+          <a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
         </div>
       </div>
     </div>`;
@@ -346,7 +346,7 @@ function renderPlaylistEditor(id) {
   const inner = document.getElementById('playlistManagerInner');
   inner.innerHTML = `
     <div class="manager-back-bar">
-      <button class="btn" onclick="renderPlaylistGrid()">← All Playlists</button>
+      <button class="btn" onclick="renderPlaylistGrid()">All Playlists</button>
       <button class="btn" onclick="closePlaylistManager()">Close</button>
     </div>
     <div style="margin-bottom:0.35rem;">

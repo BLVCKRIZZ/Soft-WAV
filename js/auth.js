@@ -266,6 +266,8 @@ _supabase.auth.onAuthStateChange((event, session) => {
       openArtistSuggestionModal();
     }
   } else {
+    chatHistory = [];
+    resetChatConversation();
     if (guestAccessRequested) hideAuthOverlay();
     else {
       savedPlaylistPlayback = null;

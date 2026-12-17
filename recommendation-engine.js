@@ -171,6 +171,65 @@
       .map(({ track }) => track);
   }
 
+  function getDailyTrackSuggestions(artists = [], count = 3, date = new Date()) {
+    if (!Array.isArray(artists)) return [];
+    const requestedCount = Math.max(0, Math.floor(Number(count) || 0));
+    if (!requestedCount) return [];
+
+    const candidates = [];
+    const seen = new Set();
+    artists.filter((artist) => artist?.verified !== false).forEach((artist) => {
+      const artistName = String(artist?.name || '').trim();
+      if (!artistName || !Array.isArray(artist?.tracks)) return;
+      artist.tracks.forEach((value, index) => {
+        const title = String(value || '').trim();
+        const key = buildTrackFeedbackKey({ artist: artistName, track: title });
+        if (!title || seen.has(key)) return;
+        seen.add(key);
+        const moods = Array.isArray(artist.moods) ? artist.moods : [];
+        candidates.push({
+          artist: artistName,
+          track: title,
+          mood: moods.length ? moods[index % moods.length] : 'soulful',
+          trackKey: key,
+        });
+      });
+    });
+
+    if (!candidates.length) return [];
+    const safeDate = date instanceof Date ? date : new Date(date);
+    if (!Number.isFinite(safeDate.getTime())) return [];
+    const dayNumber = Math.floor(Date.UTC(
+      safeDate.getFullYear(),
+      safeDate.getMonth(),
+      safeDate.getDate()
+    ) / 86400000);
+
+    const shuffledForDay = (day) => {
+      const shuffled = [...candidates];
+      let seed = (day ^ 0x9e3779b9) >>> 0;
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const swapIndex = seed % (index + 1);
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+      }
+      return shuffled;
+    };
+
+    const previousDayKeys = new Set(
+      shuffledForDay(dayNumber - 1).slice(0, requestedCount).map((track) => track.trackKey)
+    );
+    const today = shuffledForDay(dayNumber);
+    const fresh = today.filter((track) => !previousDayKeys.has(track.trackKey)).slice(0, requestedCount);
+    if (fresh.length >= requestedCount) return fresh;
+
+    const selectedKeys = new Set(fresh.map((track) => track.trackKey));
+    return [
+      ...fresh,
+      ...today.filter((track) => !selectedKeys.has(track.trackKey)).slice(0, requestedCount - fresh.length),
+    ];
+  }
+
   function addTrackToPlaylist(playlist, track) {
     const safePlaylist = playlist || { id: 'local-playlist', title: 'Playlist', tracks: [] };
     const targetArtist = String(track?.artist || '').trim();
@@ -195,6 +254,7 @@
     buildTrackFeedbackKey,
     findExactDeezerTrackMatch,
     rankTrackMatches,
+    getDailyTrackSuggestions,
     addTrackToPlaylist,
     scoreTrackForVibe,
     isNoiseTrack,

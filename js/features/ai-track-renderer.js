@@ -41,9 +41,9 @@ function renderAiTracks(tracks, containerId, withArtistLink = false) {
       <div class="ai-track-name">${escapeHtml(t.track)}</div>
       <div class="ai-track-reason">${escapeHtml(t.reason)}</div>
       <div class="ai-track-links">
-        <button type="button" class="ai-track-link" title="Audius preview" onclick="previewAudiusMatch(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">▶ Preview</button>
-        <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>
-        <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>
+        <button type="button" class="ai-track-link" title="Audio preview" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">Preview</button>
+        <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
+        <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
       </div>
     </div>`;
   }).join('') + `</div>`;

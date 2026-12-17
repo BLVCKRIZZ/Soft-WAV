@@ -1,5 +1,170 @@
+const HOME_DAILY_PICK_COUNT = 3;
+const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v1';
+const HOME_DAILY_IMAGE_HOSTS = [
+  'cdn-images.dzcdn.net',
+  'cdns-images.dzcdn.net',
+  'e-cdns-images.dzcdn.net',
+  'e-cdn-images.dzcdn.net',
+];
+const homeDailyRequests = new Map();
+
+function getHomeDailyDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function readHomeDailyCache(dateKey) {
+  try {
+    const raw = localStorage.getItem(`${HOME_DAILY_CACHE_PREFIX}:${dateKey}`);
+    if (!raw) return null;
+    const tracks = JSON.parse(raw);
+    if (!Array.isArray(tracks) || tracks.length !== HOME_DAILY_PICK_COUNT) return null;
+    const validTracks = tracks.every(track =>
+      typeof track?.artist?.name === 'string' &&
+      typeof track?.title === 'string' &&
+      track?.preview?.available === true &&
+      typeof track?.preview?.url === 'string'
+    );
+    return validTracks ? tracks : null;
+  } catch (error) {
+    console.warn('Today’s saved picks could not be restored:', error);
+    return null;
+  }
+}
+
+function saveHomeDailyCache(dateKey, tracks) {
+  try {
+    localStorage.setItem(`${HOME_DAILY_CACHE_PREFIX}:${dateKey}`, JSON.stringify(tracks));
+  } catch (error) {
+    console.warn('Today’s picks could not be cached:', error);
+  }
+}
+
+function renderHomeDailyTracks(container, tracks) {
+  container.innerHTML = tracks.map((track, index) => {
+    const artistName = track.artist?.name || 'Soft WAV selection';
+    const trackTitle = track.title || 'Untitled track';
+    const albumTitle = track.album?.title || 'Daily listening';
+    const mood = track.dailyMood || findCatalogArtist(artistName)?.moods?.[0] || 'Soulful';
+    const artwork = safeMusicLink(track.artwork || track.album?.cover || '', HOME_DAILY_IMAGE_HOSTS);
+    const query = `${artistName} ${trackTitle}`;
+    const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(query)}`;
+    const appleMusicUrl = `https://music.apple.com/search?term=${appleQ(query)}`;
+    const safeTrackJson = escapeHtml(JSON.stringify(track));
+
+    return `<article class="home-daily-card ${index === 0 ? 'home-daily-card-lead' : ''}">
+      <div class="home-daily-artwork">
+        ${artwork ? `<img src="${escapeHtml(artwork)}" alt="Cover art for ${escapeHtml(trackTitle)}" loading="lazy">` : '<span class="home-daily-artwork-fallback" aria-hidden="true">Soft WAV</span>'}
+        <span class="home-daily-artwork-index">0${index + 1}</span>
+      </div>
+      <div class="home-daily-card-copy">
+        <div class="home-daily-card-kicker">${escapeHtml(mood)} · Today’s pick</div>
+        <h3>${escapeHtml(trackTitle)}</h3>
+        <p>${escapeHtml(artistName)} <span aria-hidden="true">·</span> ${escapeHtml(albumTitle)}</p>
+        <div class="home-daily-card-actions">
+          <button type="button" class="home-daily-preview" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playDeezerPreview(${safeTrackJson})">Preview</button>
+          <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer">Spotify</a>
+          <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer">Apple Music</a>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function renderHomeDailyUnavailable(container, dateKey) {
+  container.innerHTML = `
+    <div class="home-daily-unavailable" role="status">
+      <span>Today’s picks are taking a moment to arrive.</span>
+      <button type="button" class="page-text-link" data-home-daily-retry>Try again</button>
+    </div>`;
+  container.querySelector('[data-home-daily-retry]')?.addEventListener('click', () => {
+    loadHomeDailySongs(container, dateKey, true);
+  });
+}
+
+async function fetchHomeDailyTrack(candidate) {
+  const query = `${candidate.artist} ${candidate.track}`;
+  const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=8`));
+  if (!response.ok) throw new Error(`Daily music search failed (${response.status}).`);
+  const payload = await response.json();
+  const engine = globalThis.SoftWavRecommendationEngine;
+  if (!engine || typeof engine.findExactDeezerTrackMatch !== 'function') {
+    throw new Error('Exact music matching is unavailable.');
+  }
+  const match = engine.findExactDeezerTrackMatch(candidate, payload?.results);
+  if (!match?.preview?.available || !match.preview.url) return null;
+  return { ...match, dailyMood: candidate.mood };
+}
+
+async function resolveHomeDailySongs(dateKey, date) {
+  const engine = globalThis.SoftWavRecommendationEngine;
+  if (!engine || typeof engine.getDailyTrackSuggestions !== 'function') {
+    throw new Error('Daily curation is unavailable.');
+  }
+
+  const candidates = engine.getDailyTrackSuggestions(ARTISTS, Math.min(24, ARTISTS.length * 3), date);
+  const picks = [];
+  const seen = new Set();
+  for (let offset = 0; offset < candidates.length && picks.length < HOME_DAILY_PICK_COUNT; offset += 3) {
+    const batch = candidates.slice(offset, offset + 3);
+    const results = await Promise.all(batch.map(async candidate => {
+      try {
+        return await fetchHomeDailyTrack(candidate);
+      } catch (error) {
+        console.warn(`Could not verify today’s pick ${candidate.artist} — ${candidate.track}:`, error);
+        return null;
+      }
+    }));
+    results.filter(Boolean).forEach(track => {
+      const key = getTrackFeedbackKey(track);
+      if (seen.has(key) || picks.length >= HOME_DAILY_PICK_COUNT) return;
+      seen.add(key);
+      picks.push(track);
+    });
+  }
+
+  if (picks.length !== HOME_DAILY_PICK_COUNT) {
+    throw new Error(`Only ${picks.length} playable daily picks were found.`);
+  }
+  saveHomeDailyCache(dateKey, picks);
+  recordRecentlySuggestedTracks(picks);
+  return picks;
+}
+
+async function loadHomeDailySongs(container, dateKey = getHomeDailyDateKey(), forceRefresh = false) {
+  if (!container) return;
+  if (!forceRefresh) {
+    const cached = readHomeDailyCache(dateKey);
+    if (cached) {
+      renderHomeDailyTracks(container, cached);
+      return;
+    }
+  }
+
+  container.innerHTML = '<div class="home-daily-loading" role="status">Finding today’s records…</div>';
+  try {
+    let request = homeDailyRequests.get(dateKey);
+    if (!request || forceRefresh) {
+      const today = new Date(`${dateKey}T12:00:00`);
+      request = resolveHomeDailySongs(dateKey, today);
+      homeDailyRequests.set(dateKey, request);
+      const clearRequest = () => {
+        if (homeDailyRequests.get(dateKey) === request) homeDailyRequests.delete(dateKey);
+      };
+      request.then(clearRequest, clearRequest);
+    }
+    const tracks = await request;
+    if (container.isConnected) renderHomeDailyTracks(container, tracks);
+  } catch (error) {
+    console.error('Today’s song selection failed:', error);
+    if (container.isConnected) renderHomeDailyUnavailable(container, dateKey);
+  }
+}
+
 function renderHomeView(container) {
   const moodOptions = getDailyMoodSuggestions(4);
+  const today = new Date();
+  const dailyDateKey = getHomeDailyDateKey(today);
+  const dailyDateLabel = today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   const recentHistoryEntries = [];
   const topArtist = topProfileArtist();
@@ -121,6 +286,19 @@ function renderHomeView(container) {
       <div class="page-eyebrow">Home</div>
       <h1 class="page-title">Your listening</h1>
     </header>
+    <section class="home-daily-section" aria-labelledby="homeDailyTitle">
+      <div class="home-daily-heading">
+        <div>
+          <div class="home-daily-eyebrow">A Soft WAV daily edition · ${escapeHtml(dailyDateLabel)}</div>
+          <h2 id="homeDailyTitle">Three songs for today</h2>
+          <p>Freshly chosen. Preview here, then open it on Spotify or Apple Music.</p>
+        </div>
+        <span class="home-daily-mark" aria-hidden="true">SW / 01</span>
+      </div>
+      <div class="home-daily-grid" id="homeDailySongs" aria-live="polite">
+        <div class="home-daily-loading" role="status">Finding today’s records…</div>
+      </div>
+    </section>
     <section class="page-section">
       <div class="page-section-heading"><h2 class="page-section-title">Today's moods</h2><button class="page-text-link" onclick="navigateView('discover')">Explore all</button></div>
       <div class="home-mood-grid">
@@ -206,5 +384,6 @@ function renderHomeView(container) {
     card.classList.add('home-artist-card');
     grid.appendChild(card);
   });
+  loadHomeDailySongs(document.getElementById('homeDailySongs'), dailyDateKey);
 }
 

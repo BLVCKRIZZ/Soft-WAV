@@ -895,6 +895,10 @@
     color: var(--muted);
     letter-spacing: 0.1em;
     text-transform: uppercase;
+    background: none;
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
   }
 
   .track-item:hover .track-spotify { color: var(--green); }
@@ -1493,6 +1497,55 @@
     font-size: 0.85rem;
   }
 
+  .chat-track-picks {
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+  }
+
+  .chat-track-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+    padding: 0.6rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: rgba(0,0,0,0.2);
+  }
+
+  .chat-track-card-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.1rem;
+  }
+
+  .chat-track-card-artist {
+    color: var(--muted);
+    font: 500 0.55rem/1.35 'Manrope', sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .chat-track-card-title {
+    color: var(--text);
+    font: 500 0.95rem/1.2 'Cormorant Garamond', serif;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-track-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+  }
+
+  @media (max-width: 520px) {
+    .chat-track-card { align-items: flex-start; flex-direction: column; }
+    .chat-track-card-actions { justify-content: flex-start; }
+  }
+
   .chat-input-wrap {
     padding: 0.75rem;
     border-top: 1px solid var(--border);
@@ -1760,6 +1813,228 @@
     color: var(--muted);
     font: 500 0.62rem 'Manrope', sans-serif;
     flex-shrink: 0;
+  }
+  .home-daily-section {
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 2.5rem;
+    padding: clamp(1.1rem, 3vw, 1.8rem);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    background:
+      radial-gradient(ellipse at 2% 4%, rgba(128,73,137,0.2), transparent 42%),
+      radial-gradient(ellipse at 96% 96%, rgba(180,111,58,0.16), transparent 44%),
+      linear-gradient(135deg, #17151a 0%, #111214 58%, #171412 100%);
+    box-shadow: 0 18px 55px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.045);
+  }
+  .home-daily-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+  }
+  .home-daily-eyebrow,
+  .home-daily-card-kicker {
+    color: #d3b9cf;
+    font: 600 0.56rem/1.5 'Manrope', sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .home-daily-heading h2 {
+    margin: 0.35rem 0 0.2rem;
+    color: #fff;
+    font: 500 clamp(1.4rem, 3vw, 2rem)/1.2 'Cormorant Garamond', serif;
+  }
+  .home-daily-heading p {
+    margin: 0;
+    color: rgba(255,255,255,0.62);
+    font: 400 0.68rem/1.55 'Manrope', sans-serif;
+  }
+  .home-daily-mark {
+    flex: 0 0 auto;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    color: rgba(255,255,255,0.55);
+    font: 600 0.48rem 'Manrope', sans-serif;
+    letter-spacing: 0.1em;
+  }
+  .home-daily-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(118px, 1fr));
+    gap: 0.7rem;
+  }
+  .home-daily-card {
+    --daily-glow: rgba(120, 81, 132, 0.22);
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--daily-glow), rgba(17,18,20,0.96) 62%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    transition: border-color 180ms ease, transform 180ms ease;
+  }
+  .home-daily-card:nth-child(2) { --daily-glow: rgba(159, 92, 54, 0.22); }
+  .home-daily-card:nth-child(3) { --daily-glow: rgba(61, 111, 104, 0.22); }
+  .home-daily-card:hover { border-color: rgba(255,255,255,0.24); transform: translateY(-2px); }
+  .home-daily-card-lead {
+    grid-row: span 2;
+    display: flex;
+    flex-direction: column;
+  }
+  .home-daily-card:not(.home-daily-card-lead) {
+    display: grid;
+    grid-template-columns: minmax(86px, 0.34fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .home-daily-card:not(.home-daily-card-lead) .home-daily-artwork {
+    width: 100%;
+    height: 100%;
+    min-height: 118px;
+    aspect-ratio: auto;
+  }
+  .home-daily-artwork {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    aspect-ratio: 1;
+    place-items: center;
+    background: linear-gradient(145deg, var(--daily-glow), #141416 70%);
+  }
+  .home-daily-card-lead .home-daily-artwork { aspect-ratio: 1.72; }
+  .home-daily-artwork::after {
+    position: absolute;
+    inset: 45% 0 0;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,0.32));
+  }
+  .home-daily-artwork img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 450ms ease;
+  }
+  .home-daily-card:hover .home-daily-artwork img { transform: scale(1.035); }
+  .home-daily-artwork-index {
+    position: absolute;
+    z-index: 1;
+    right: 0.6rem;
+    bottom: 0.55rem;
+    color: rgba(255,255,255,0.88);
+    font: 500 0.57rem 'Manrope', sans-serif;
+    letter-spacing: 0.1em;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.65);
+  }
+  .home-daily-artwork-fallback {
+    color: rgba(255,255,255,0.6);
+    font: 500 0.72rem 'Cormorant Garamond', serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .home-daily-card-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0.75rem 0.85rem;
+  }
+  .home-daily-card-copy h3 {
+    max-width: 100%;
+    margin: 0.2rem 0;
+    color: #fff;
+    font: 500 1.14rem/1.13 'Cormorant Garamond', serif;
+    overflow-wrap: anywhere;
+  }
+  .home-daily-card-lead .home-daily-card-copy h3 { font-size: clamp(1.35rem, 2.4vw, 1.85rem); }
+  .home-daily-card-copy p {
+    margin: 0;
+    color: rgba(255,255,255,0.63);
+    font: 400 0.58rem/1.5 'Manrope', sans-serif;
+  }
+  .home-daily-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.7rem;
+  }
+  .home-daily-card-actions a,
+  .home-daily-preview {
+    display: inline-flex;
+    min-height: 31px;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.035);
+    color: rgba(255,255,255,0.76);
+    font: 600 0.49rem 'Manrope', sans-serif;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  .home-daily-preview {
+    border-color: rgba(230,213,225,0.42);
+    background: rgba(230,213,225,0.14);
+    color: #fff;
+  }
+  .home-daily-card-actions a:hover,
+  .home-daily-preview:hover {
+    border-color: rgba(255,255,255,0.55);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+  }
+  .home-daily-loading,
+  .home-daily-unavailable {
+    grid-column: 1 / -1;
+    display: flex;
+    min-height: 112px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: rgba(255,255,255,0.64);
+    font: 400 0.68rem 'Manrope', sans-serif;
+  }
+  .home-daily-unavailable { flex-wrap: wrap; padding: 1rem; }
+  @media (max-width: 720px) {
+    .home-daily-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    .home-daily-card,
+    .home-daily-card-lead {
+      display: grid;
+      grid-row: auto;
+      grid-template-columns: minmax(92px, 0.38fr) minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .home-daily-artwork,
+    .home-daily-card-lead .home-daily-artwork {
+      width: 100%;
+      height: 100%;
+      min-height: 118px;
+      aspect-ratio: auto;
+    }
+    .home-daily-card-copy { padding: 0.7rem; }
+    .home-daily-card-copy h3,
+    .home-daily-card-lead .home-daily-card-copy h3 { font-size: 1.15rem; }
+    .home-daily-card-actions { gap: 0.3rem; margin-top: 0.5rem; }
+    .home-daily-card-actions a,
+    .home-daily-preview { min-height: 29px; padding: 0.3rem 0.45rem; font-size: 0.45rem; }
+  }
+  @media (max-width: 420px) {
+    .home-daily-section { padding: 1rem 0.8rem; }
+    .home-daily-mark { display: none; }
+    .home-daily-card,
+    .home-daily-card-lead { grid-template-columns: 90px minmax(0, 1fr); }
+    .home-daily-card-copy { padding: 0.55rem; }
+    .home-daily-card-copy p { font-size: 0.53rem; }
   }
   .featured-playlist {
     display: flex;

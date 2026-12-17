@@ -89,8 +89,9 @@ function openDetail(artistId) {
       <span class="track-num">0${i+1}</span>
       ${createTrackArtworkMarkup(artist.name, t, trackKey)}
       <span class="track-name" style="flex:1;">${escapeHtml(t)}</span>
-      <a href="${spotifyUrl}" target="_blank" class="track-spotify" style="text-decoration:none;">↗ Spotify</a>
-      <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="track-spotify" style="text-decoration:none;margin-left:0.5rem;">↗ Apple</a>
+      <button type="button" class="track-spotify" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist.name))},${escapeHtml(JSON.stringify(t))})" aria-label="Preview ${escapeHtml(t)} by ${escapeHtml(artist.name)}">Preview</button>
+      <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="track-spotify" style="text-decoration:none;">Spotify</a>
+      <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="track-spotify" style="text-decoration:none;margin-left:0.5rem;">Apple Music</a>
     </div>`;
   }).join('');
 
@@ -117,10 +118,10 @@ function openDetail(artistId) {
     ${artist.verified === false ? '<div class="detail-about" role="status">AI-generated profile; tracks and details have not been independently verified.</div>' : ''}
 
     <div class="detail-platform-grid">
-      <a class="detail-platform-btn" href="${deezerArtistUrl}" target="_blank" rel="noopener noreferrer">Deezer ↗</a>
-      <a class="detail-platform-btn" href="${spotifyArtistUrl}" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
-      <a class="detail-platform-btn" href="${appleArtistUrl}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
-      <a class="detail-platform-btn" href="${youtubeArtistUrl}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+      <a class="detail-platform-btn" href="${deezerArtistUrl}" target="_blank" rel="noopener noreferrer">Deezer</a>
+      <a class="detail-platform-btn" href="${spotifyArtistUrl}" target="_blank" rel="noopener noreferrer">Spotify</a>
+      <a class="detail-platform-btn" href="${appleArtistUrl}" target="_blank" rel="noopener noreferrer">Apple Music</a>
+      <a class="detail-platform-btn" href="${youtubeArtistUrl}" target="_blank" rel="noopener noreferrer">YouTube</a>
     </div>
 
     <div class="detail-star-row" aria-label="Rate this artist">
@@ -334,6 +335,11 @@ function getKnownTrackKeys(feedback = getTrackFeedbackState()) {
       known.add(getTrackFeedbackKey({ artist: track.artist, track: track.track || track.title }));
     });
   });
+  if (typeof getRecentChatTracks === 'function') {
+    getRecentChatTracks().forEach(track => {
+      known.add(getTrackFeedbackKey(track));
+    });
+  }
 
   return [...known];
 }
@@ -629,7 +635,7 @@ async function searchDeezerForArtist() {
       const artist = escapeHtml(rawArtist);
       const safeTrackJson = escapeHtml(JSON.stringify(track));
       const previewButton = track.preview?.available && track.preview?.url
-        ? `<button type="button" class="btn btn-gold" onclick="playDeezerPreview(${safeTrackJson})">▶ Preview</button>`
+        ? `<button type="button" class="btn btn-gold" onclick="playDeezerPreview(${safeTrackJson})">Preview</button>`
         : '<span class="ai-track-link" style="opacity:0.7;">No official preview</span>';
       const link = track.link || 'https://www.deezer.com';
       const spotifyLink = `https://open.spotify.com/search/${encodeURIComponent(`${rawArtist} ${rawTitle}`)}`;
@@ -653,12 +659,12 @@ async function searchDeezerForArtist() {
                 ${previewButton}
               </div>
               <div class="row-middle">
-                <a href="${link}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Deezer ↗</a>
-                <a href="${spotifyLink}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify ↗</a>
+                <a href="${link}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Deezer</a>
+                <a href="${spotifyLink}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
               </div>
               <div class="row-bottom">
-                <a href="${appleLink}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music ↗</a>
-                <a href="${youtubeLink}" target="_blank" rel="noopener noreferrer" class="ai-track-link">YouTube ↗</a>
+                <a href="${appleLink}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
+                <a href="${youtubeLink}" target="_blank" rel="noopener noreferrer" class="ai-track-link">YouTube</a>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin-top:0.55rem;">
                 <button type="button" class="btn" data-track-key="${escapeHtml(trackKey)}" onclick="toggleSuggestedTrackLike(${safeTrackJson})" style="font-size:0.52rem;padding:0.35rem 0.55rem;min-height:0;">${likes[trackKey] ? '♥ Liked' : '♡ Like'}</button>
@@ -731,7 +737,7 @@ async function playDeezerTrackPreview(artistName, trackName) {
 
   if (!query) {
     showTooltip('Preview unavailable on Deezer.');
-    return;
+    return false;
   }
 
   try {
@@ -749,14 +755,14 @@ async function playDeezerTrackPreview(artistName, trackName) {
     }) || null;
 
     if (!match) {
-      showTooltip('Preview unavailable on Deezer.');
-      return;
+      return false;
     }
 
     await playDeezerPreview(match);
+    return Boolean(activeAudioElement && !activeAudioElement.paused);
   } catch (error) {
     console.error('playDeezerTrackPreview:', error);
-    showTooltip('This Deezer preview is not available right now.');
+    return false;
   }
 }
 
@@ -822,7 +828,7 @@ async function searchAudiusForArtist(artistId) {
       const safeTrackJson = escapeHtml(JSON.stringify(track));
       const actualArtist = escapeHtml(track.user?.name || track.artist || 'Audius');
       const previewButton = hasPlayableAudiusPreview(track)
-        ? `<button type="button" class="btn btn-gold" onclick="playAudiusPreview(${safeTrackJson})">▶ Preview</button>`
+        ? `<button type="button" class="btn btn-gold" onclick="playAudiusPreview(${safeTrackJson})">Preview</button>`
         : '<span class="ai-track-link" style="opacity:0.7;">No official Audius preview available for this track</span>';
       return `
         <div class="audius-result">
@@ -833,7 +839,7 @@ async function searchAudiusForArtist(artistId) {
             <div class="audius-result-genre">${escapeHtml(track.genre || 'Audius')} · ${escapeHtml(formatPlaybackTime(Number(track.duration) || 0))}</div>
             <div class="audius-result-actions">
               ${previewButton}
-              <a href="${track.permalink || track.url || 'https://audius.co/'}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Listen on Audius ↗</a>
+              <a href="${track.permalink || track.url || 'https://audius.co/'}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Listen on Audius</a>
             </div>
           </div>
         </div>

@@ -225,9 +225,13 @@ function extractTracksFromChatHTML(html) {
   const seen = new Set();
   let m;
   while ((m = urlRegex.exec(html)) !== null) {
-    const decoded = decodeURIComponent(m[1]).replace(/\+/g, ' ').trim();
-    if (seen.has(decoded)) continue;
-    seen.add(decoded);
+    let decoded;
+    try {
+      decoded = decodeURIComponent(m[1]).replace(/\+/g, ' ').trim();
+    } catch (error) {
+      console.warn('A chat music link could not be decoded:', error);
+      continue;
+    }
     let artist = '', track = decoded;
     // Try artist-first (AI format: "Artist Track")
     for (const a of ARTISTS) {
@@ -243,6 +247,29 @@ function extractTracksFromChatHTML(html) {
         if (dl.endsWith(' ' + al)) { artist = a.name; track = decoded.slice(0, decoded.length - a.name.length - 1).trim(); break; }
       }
     }
+    if (!artist) {
+      const urlStart = urlRegex.lastIndex - m[0].length;
+      const previousBreak = html.lastIndexOf('<br', urlStart);
+      const previousNewline = html.lastIndexOf('\n', urlStart);
+      const lineStart = previousBreak > previousNewline
+        ? html.indexOf('>', previousBreak) + 1
+        : previousNewline + 1;
+      const line = html.slice(lineStart, urlStart)
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/^\s*\d+[\.\)]\s*/, '')
+        .replace(/\b(?:Spotify|Apple Music)\s*:?\s*$/i, '')
+        .replace(/["'“”]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const split = line.match(/^(.+?)\s+[—–-]\s+(.+?)\s*$/);
+      if (split) {
+        artist = split[1].trim();
+        track = split[2].trim();
+      }
+    }
+    const key = `${normalizeSearchText(artist || decoded)}::${normalizeSearchText(track)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     tracks.push({ artist: artist || decoded, track: artist ? track : decoded, reason: '' });
   }
   return tracks;
@@ -448,6 +475,14 @@ async function generatePlaylist() {
   ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join('\n');
   const avoidArtists = document.getElementById('ctxAvoidArtists')?.value.trim() || '';
   const avoidTerms = avoidArtists.split(/[,;\n]+/).map(normalizeSearchText).filter(Boolean);
+  const recentTrackKeys = new Set([
+    ...getRecentlySuggestedTrackKeys(),
+    ...(typeof getRecentChatTracks === 'function'
+      ? getRecentChatTracks().map(track => playlistTrackKey(track))
+      : [])
+  ]);
+  const previousPlaylistTrackKeys = new Set((lastGeneratedPlaylist?.tracks || [])
+    .map(track => playlistTrackKey(track)));
   let providerData = null;
   let availableTracks = catalogTracks;
   try {
@@ -487,6 +522,8 @@ async function generatePlaylist() {
   availableTracks = availableTracks.map(track => ({
     ...track,
     softWaveScore: (Number(track.softWaveScore) || localSoftWaveScore(track, mood, new Set(lastGeneratedPlaylist?.tracks.map(item => normalizeSearchText(item.artist)) || [])))
+      - (recentTrackKeys.has(playlistTrackKey(track)) ? 75 : 0)
+      - (previousPlaylistTrackKeys.has(playlistTrackKey(track)) ? 35 : 0)
       + Object.values(pendingPlaylistFeedback).reduce((score, preference) => {
         const sameArtist = normalizeSearchText(track.artist) === normalizeSearchText(preference.artist);
         const sameTrack = playlistTrackKey(track) === `${normalizeSearchText(preference.artist)}::${normalizeSearchText(preference.track)}`;
@@ -662,15 +699,14 @@ function renderPlaylistOutput(data, mood) {
       ${reasonHtml}
       ${creditsHtml}
       <div class="ai-track-links">
-        <button type="button" class="ai-track-link" title="Audius preview" onclick="previewAudiusMatch(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">▶ Audius</button>
-        <button type="button" class="ai-track-link" title="Official Deezer preview" onclick="playDeezerTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">▶ Deezer</button>
-        ${deezerUrl ? `<a href="${escapeHtml(deezerUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Deezer</a>` : ''}
-        ${audiusUrl ? `<a href="${escapeHtml(audiusUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Audius</a>` : ''}
+        <button type="button" class="ai-track-link" title="Audio preview" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">Preview</button>
+        ${deezerUrl ? `<a href="${escapeHtml(deezerUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Deezer</a>` : ''}
+        ${audiusUrl ? `<a href="${escapeHtml(audiusUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Audius</a>` : ''}
         ${discogsSourceUrl ? `<a href="${escapeHtml(discogsSourceUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Data provided by Discogs</a>` : ''}
         ${discogsLabels.length ? `<span class="ai-track-link">Labels: ${escapeHtml(discogsLabels.join(', '))}</span>` : ''}
-        ${creditsUrl && !songwriters.length ? `<a href="${escapeHtml(creditsUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Credits.fm</a>` : ''}
-        <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>
-        <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>
+        ${creditsUrl && !songwriters.length ? `<a href="${escapeHtml(creditsUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Credits.fm</a>` : ''}
+        <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
+        <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
         ${sourceNames ? `<span class="ai-track-link">Data: ${escapeHtml(sourceNames)}</span>` : ''}
         <span class="ai-track-link" title="Calculated from mood fit, relationships, source breadth, novelty, and feedback">Soft Wave ${Number(t.softWaveScore) || 0}</span>
         <button type="button" class="ai-track-link" title="This fits" onclick="recordTrackFeedback(${i},1)">+ Fits</button>
@@ -693,6 +729,7 @@ function renderPlaylistOutput(data, mood) {
       return item;
     })
   };
+  recordRecentlySuggestedTracks(data.tracks);
   persistLastGeneratedPlaylist();
   updateChatDownloadBtn();
 
@@ -710,7 +747,7 @@ function renderPlaylistOutput(data, mood) {
       <button class="btn btn-outline-gold" onclick="openPlaylistInChat()">Discuss in Chat</button>
       <button class="btn" onclick="sharePlaylist()">Share</button>
       <button class="btn" id="copyGeneratedPlaylistBtn">Copy</button>
-      <button class="btn" onclick="closePlaylistOutput()">← Back</button>
+      <button class="btn" onclick="closePlaylistOutput()">Back</button>
     </div>
     <div class="playlist-tracks">${tracksHtml}</div>
     <div style="height:3rem;"></div>
@@ -807,7 +844,7 @@ function sharePlaylist() {
     tracks.map((t, i) => {
       const raw = t.artist + ' ' + t.track;
       const q = encodeURIComponent(raw);
-      return `${i + 1}. ${t.artist} — ${t.track}\n   ↗ Spotify: https://open.spotify.com/search/${q}\n   ↗ Apple Music: https://music.apple.com/search?term=${appleQ(raw)}`;
+      return `${i + 1}. ${t.artist} — ${t.track}\n   Spotify: https://open.spotify.com/search/${q}\n   Apple Music: https://music.apple.com/search?term=${appleQ(raw)}`;
     }).join('\n') +
     '\n\nvia Soft WAV';
   if (navigator.share) {

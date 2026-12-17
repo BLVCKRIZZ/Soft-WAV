@@ -68,6 +68,7 @@ function chatKeyDown(e) {
 
 function localChatResponse(msg, history = []) {
   const lower = msg.trim().toLowerCase();
+  const recentTrackKeys = new Set(getRecentChatTrackKeys(history));
 
   // ── Follow-up / contextual replies ────────────────────────
   if (/^(tell me more|more about (them|that|him|her)|what else|expand|elaborate|more details?|and their|what are their)/.test(lower)) {
@@ -162,10 +163,11 @@ function localChatResponse(msg, history = []) {
     const top = topProfileArtist();
     if (top) {
       const similar = ARTISTS.filter(a => a.id !== top.id && a.moods.some(m => top.moods.includes(m)))[0];
-      return `since you've been into <strong>${top.name}</strong>, give <strong>${similar?.name || top.name}</strong> a go — start with ${spotifyLink((similar || top).tracks[0], (similar || top).name)}, that one hits`;
+      const artist = similar || top;
+      return `since you've been into <strong>${top.name}</strong>, give <strong>${artist.name}</strong> a go — start with ${spotifyLink(moodBestTrack(artist, [], history), artist.name)}, that one hits`;
     }
     const r = ARTISTS[Math.floor(Math.random() * ARTISTS.length)];
-    return `put on <strong>${r.name}</strong> — ${spotifyLink(r.tracks[0], r.name)} is a good place to start. ${r.sound.toLowerCase()}`;
+    return `put on <strong>${r.name}</strong> — ${spotifyLink(moodBestTrack(r, [], history), r.name)} is a good place to start. ${r.sound.toLowerCase()}`;
   }
 
   // ── Meta / conversational complaint ───────────────────────
@@ -375,17 +377,19 @@ function localChatResponse(msg, history = []) {
   // ── Helper: Spotify search link ───────────────────────────
   function spotifyLink(track, artist) {
     const q = spotifyQ(`${track} ${artist}`);
-    return `<a href="https://open.spotify.com/search/${q}" target="_blank" style="color:var(--green);text-decoration:none;" title="Search on Spotify"><em>"${track}"</em> <span style="font-size:0.75em;">↗</span></a>`;
+    return `<a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener noreferrer" style="color:var(--green);text-decoration:none;" title="Search on Spotify"><em>${escapeHtml(track)}</em></a>`;
   }
 
   // ── Helper: pick best track for the requested mood ────────────
   function moodBestTrack(artist, requestedMoods = []) {
-    for (let i = 0; i < artist.moods.length; i++) {
-      if (requestedMoods.includes(artist.moods[i]) && artist.tracks[i]) {
-        return artist.tracks[i];
-      }
-    }
-    return artist.tracks[0];
+    const preferred = artist.tracks.filter((track, index) =>
+      (!requestedMoods.length || requestedMoods.includes(artist.moods[index])) &&
+      !recentTrackKeys.has(getTrackFeedbackKey({ artist: artist.name, track }))
+    );
+    if (preferred.length) return preferred[0];
+    return artist.tracks.find(track =>
+      !recentTrackKeys.has(getTrackFeedbackKey({ artist: artist.name, track }))
+    ) || artist.tracks[0];
   }
 
   // ── Helper: artist card ───────────────────────────────────
@@ -393,10 +397,14 @@ function localChatResponse(msg, history = []) {
     const related = ARTISTS
       .filter(x => x.id !== a.id && x.moods.some(m => a.moods.includes(m)))
       .slice(0, 3).map(x => x.name).join(', ');
+    const freshTracks = a.tracks.filter(track =>
+      !recentTrackKeys.has(getTrackFeedbackKey({ artist: a.name, track }))
+    );
+    const tracksToShow = freshTracks.length ? freshTracks : a.tracks;
     return `<strong>${a.name}</strong> &nbsp;<em style="color:var(--accent);">${a.genre}</em><br><br>`
       + `${a.about}<br><br>`
       + `<em style="color:var(--muted);">${a.sound}</em>`
-      + (showTracks ? `<br><br>tracks: ${a.tracks.map(t => spotifyLink(t, a.name)).join(', ')}` : `<br><br>start with: ${spotifyLink(a.tracks[0], a.name)}`)
+      + (showTracks ? `<br><br>tracks: ${tracksToShow.map(t => spotifyLink(t, a.name)).join(', ')}` : `<br><br>start with: ${spotifyLink(moodBestTrack(a, [], history), a.name)}`)
       + (related ? `<br><br>You might also like: <span style="color:var(--accent);">${related}</span>` : '');
   }
 
@@ -429,7 +437,7 @@ function localChatResponse(msg, history = []) {
       const list = similar.map(e =>
         `<strong>${e.artist.name}</strong> (${e.artist.genre})<br>`
         + `<span style="color:var(--muted);font-size:0.9em;">${e.artist.sound}</span><br>`
-        + `start with: ${spotifyLink(e.artist.tracks[0], e.artist.name)}`
+        + `start with: ${spotifyLink(moodBestTrack(e.artist, [], history), e.artist.name)}`
       ).join('<br><br>');
       return `if you're into ${ref.name}, these should hit the same way:<br><br>${list}`;
     }
@@ -454,7 +462,7 @@ function localChatResponse(msg, history = []) {
     } else {
       prose += `<br><br>`;
     }
-    prose += `start with ${spotifyLink(a.tracks[0], a.name)} and ${spotifyLink(b.tracks[0], b.name)} to hear the contrast.`;
+    prose += `start with ${spotifyLink(moodBestTrack(a, [], history), a.name)} and ${spotifyLink(moodBestTrack(b, [], history), b.name)} to hear the contrast.`;
     return prose;
   }
 
@@ -488,7 +496,7 @@ function localChatResponse(msg, history = []) {
     const fallback = ARTISTS.filter(a => a.group === 'g3' || a.group === 'g4')
       .sort(() => Math.random() - 0.5).slice(0, 5).map(a => ({ artist: a }));
     const list = (pool.length >= 3 ? pool : fallback).map(e =>
-      `<strong>${e.artist.name}</strong> — ${spotifyLink(e.artist.tracks[0], e.artist.name)}<br>`
+      `<strong>${e.artist.name}</strong> — ${spotifyLink(moodBestTrack(e.artist, [], history), e.artist.name)}<br>`
       + `<span style="color:var(--muted);font-size:0.9em;">${e.artist.sound}</span>`
     ).join('<br><br>');
     return `these are the ones people sleep on — really worth digging into:<br><br>${list}`;
@@ -499,7 +507,7 @@ function localChatResponse(msg, history = []) {
     const pool = scoredAll.filter(e => e.artist.group === 'g5');
     const fallback = ARTISTS.filter(a => a.group === 'g5').map(a => ({ artist: a }));
     const list = (pool.length > 0 ? pool : fallback)
-      .map(e => `<strong>${e.artist.name}</strong> — ${spotifyLink(e.artist.tracks[0], e.artist.name)}`).join('<br>');
+      .map(e => `<strong>${e.artist.name}</strong> — ${spotifyLink(moodBestTrack(e.artist, [], history), e.artist.name)}`).join('<br>');
     return `the classics section — these are the foundations:<br><br>${list}`;
   }
 
@@ -541,7 +549,7 @@ function localChatResponse(msg, history = []) {
       if (matches.length >= 2) {
         const picks = matches.sort(() => Math.random() - 0.5).slice(0, 5);
         return `for a ${label} sound, these are heavy hitters:<br><br>` + picks.map(a =>
-          `<strong>${a.name}</strong> — <em style="color:var(--muted);">${a.sound}</em><br>start with: ${spotifyLink(a.tracks[0], a.name)}`
+          `<strong>${a.name}</strong> — <em style="color:var(--muted);">${a.sound}</em><br>start with: ${spotifyLink(moodBestTrack(a, [], history), a.name)}`
         ).join('<br><br>');
       }
     }
@@ -559,12 +567,16 @@ function localChatResponse(msg, history = []) {
   // ── 12. Best tracks / where to start ──────────────────────
   if (/best (track|song|record)|top (track|song)|where.*start|starter|entry point|first.*listen/.test(lower)) {
     if (mentionedArtist) {
+      const freshTracks = mentionedArtist.tracks.filter(track =>
+        !recentTrackKeys.has(getTrackFeedbackKey({ artist: mentionedArtist.name, track }))
+      );
+      const tracks = freshTracks.length ? freshTracks : mentionedArtist.tracks;
       return `for <strong>${mentionedArtist.name}</strong>, i'd start here:<br><br>`
-        + mentionedArtist.tracks.map((t, i) => `${i + 1}. ${spotifyLink(t, mentionedArtist.name)}`).join('<br>');
+        + tracks.map((track, i) => `${i + 1}. ${spotifyLink(track, mentionedArtist.name)}`).join('<br>');
     }
     const picks = [...ARTISTS].sort(() => Math.random() - 0.5).slice(0, 5);
     return `some good entry points if you're just getting into the catalogue:<br><br>` + picks.map(a =>
-      `<strong>${a.name}</strong> — ${spotifyLink(a.tracks[0], a.name)}`
+      `<strong>${a.name}</strong> — ${spotifyLink(moodBestTrack(a, [], history), a.name)}`
     ).join('<br>');
   }
 
@@ -584,7 +596,7 @@ function localChatResponse(msg, history = []) {
   if (/what.*(play|listen|put on|hear)|give me (something|anything)|music for (tonight|today|a drive|the ride|a run)|driving|road trip|^good\s*(music|songs?|stuff|vibes?)|^(just\s*)?play\s*something|^something\s*(good|new)|^just\s*(give|play|throw)/.test(lower)) {
     const r1 = ARTISTS[Math.floor(Math.random() * ARTISTS.length)];
     const r2 = ARTISTS.filter(a => a.id !== r1.id)[Math.floor(Math.random() * (ARTISTS.length - 1))];
-    const picks2 = [`<strong>${r1.name}</strong> — ${spotifyLink(r1.tracks[0], r1.name)}<br><em style="color:var(--muted);">${r1.sound}</em>`, `<strong>${r2.name}</strong> — ${spotifyLink(r2.tracks[0], r2.name)}<br><em style="color:var(--muted);">${r2.sound}</em>`];
+    const picks2 = [`<strong>${r1.name}</strong> — ${spotifyLink(moodBestTrack(r1, [], history), r1.name)}<br><em style="color:var(--muted);">${r1.sound}</em>`, `<strong>${r2.name}</strong> — ${spotifyLink(moodBestTrack(r2, [], history), r2.name)}<br><em style="color:var(--muted);">${r2.sound}</em>`];
     const intros2 = ['two things worth hearing right now:', 'honestly just put one of these on:', 'here, try one of these:'];
     return `${intros2[Math.floor(Math.random() * intros2.length)]}<br><br>${picks2.join('<br><br>')}`;
   }
@@ -631,31 +643,28 @@ async function sendChat() {
 
     // 1. Collapse any properly-formed <a href="spotify/apple url">...</a> → bare URL
     out = out.replace(
-      /<a\b[^>]*?href=["'](https:\/\/(?:open\.spotify\.com\/search|music\.apple\.com\/search)[^"']*)["'][^>]*>[\s\S]*?<\/a>/gi,
-      '$1'
+      /<a\b[^>]*?href=["'](https:\/\/(?:open\.spotify\.com\/search|music\.apple\.com\/search)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      '$2 $1'
     );
     // 2. Remove ALL remaining <a> / </a> tags — at this point any anchor left is AI-emitted junk
     //    (our own buttons haven't been created yet so nothing real is lost)
     out = out.replace(/<\/?a\b[^>]*>/gi, '');
 
     // 3. Strip any remaining attribute-fragment tails the AI appends after a URL, e.g.:
-    //    URL" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify
+    //    URL" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify
     //    One pattern covers all orderings: optional quote, then target/rel/class attr(s), then >
-    out = out.replace(/["']?\s*(?:target|rel|class)=["'][^>]*>(?:\s*↗\s*[\w\s]*)?/gi, '');
+    out = out.replace(/["']?\s*(?:target|rel|class)=["'][^>]*>(?:\s*[\w\s]*)?/gi, '');
 
     // 4. Convert Spotify + Apple Music URL pairs → pill buttons
     //    Each URL may still have a trailing "attrs>text fragment — consume it greedily
-    const urlTail = '(?:["\'][^>]*>(?:\\s*↗[^\\n↗]*)?)?';
+    const urlTail = '(?:["\'][^>]*>(?:\\s*[\\w\\s]*)?)?';
     out = out.replace(
       new RegExp(
         `(https:\\/\\/open\\.spotify\\.com\\/search\\/[^\\s<>"']+)${urlTail}\\s+(https:\\/\\/music\\.apple\\.com\\/search\\?term=[^\\s<>"']+)${urlTail}`,
         'g'
       ),
       (_, spotifyUrl, appleUrl) =>
-        `<span class="ai-track-links" style="display:inline-flex;gap:0.4rem;vertical-align:middle;margin:0 0.15rem;">` +
-        `<a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>` +
-        `<a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>` +
-        `</span>`
+        `<span class="chat-track-source" hidden><a href="${spotifyUrl}"></a><a href="${appleUrl}"></a></span>`
     );
     // 5. Handle remaining standalone Spotify URLs (derive an Apple Music search link)
     out = out.replace(
@@ -663,10 +672,7 @@ async function sendChat() {
       (_, encoded) => {
         const spotifyUrl = `https://open.spotify.com/search/${encoded}`;
         const appleUrl = `https://music.apple.com/search?term=${appleQ(decodeURIComponent(encoded))}`;
-        return `<span class="ai-track-links" style="display:inline-flex;gap:0.4rem;vertical-align:middle;margin:0 0.15rem;">` +
-          `<a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Spotify</a>` +
-          `<a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">↗ Apple Music</a>` +
-          `</span>`;
+        return `<span class="chat-track-source" hidden><a href="${spotifyUrl}"></a><a href="${appleUrl}"></a></span>`;
       }
     );
     // 6. Strip any leftover bare Apple Music https:// URLs (+ their fragment tails)
@@ -675,12 +681,12 @@ async function sendChat() {
     return out;
   };
 
-  const finishReply = async (reply, skipLinkify = false) => {
+  const finishReply = async (reply) => {
     const loadingEl = document.getElementById(loadingId);
-    let renderedReply = skipLinkify ? reply : linkifyReply(reply);
+    let renderedReply = linkifyReply(reply);
     const proposedTracks = extractTracksFromChatHTML(renderedReply);
+    let verifiedTracks = [];
     if (proposedTracks.length) {
-      let verifiedTracks = [];
       let verificationUnavailable = false;
       try {
         verifiedTracks = await verifyTracksWithDeezer(proposedTracks);
@@ -689,15 +695,13 @@ async function sendChat() {
         console.warn('Chat track verification failed:', error);
       }
 
-      const verifiedKeys = new Set(verifiedTracks.map(track =>
-        `${normalizeSearchText(track.artist)}::${normalizeSearchText(track.track)}`
-      ));
+      const verifiedKeys = new Set(verifiedTracks.map(track => getTrackFeedbackKey(track)));
       let removedCount = 0;
       const verifiedLines = renderedReply.split(/<br\s*\/?\s*>/i).filter(line => {
         if (!/href=["']https:\/\/open\.spotify\.com\/search\//i.test(line)) return true;
         const lineTracks = extractTracksFromChatHTML(line);
         const isVerified = lineTracks.length > 0 && lineTracks.every(track =>
-          verifiedKeys.has(`${normalizeSearchText(track.artist)}::${normalizeSearchText(track.track)}`)
+          verifiedKeys.has(getTrackFeedbackKey(track))
         );
         if (!isVerified) removedCount += Math.max(1, lineTracks.length);
         return isVerified;
@@ -712,10 +716,24 @@ async function sendChat() {
       renderedReply = verifiedLines.join('<br>');
     }
 
+    const visibleReply = renderedReply.replace(/<span class="chat-track-source" hidden>[\s\S]*?<\/span>/gi, '');
+    const chatTracks = verifiedTracks.map(track => ({
+      artist: track.artist,
+      track: track.track,
+      links: track.links || {}
+    }));
+    if (chatTracks.length) recordRecentlySuggestedTracks(chatTracks);
+
     if (loadingEl) {
-      loadingEl.innerHTML = renderedReply;
+      loadingEl.innerHTML = visibleReply;
+      if (chatTracks.length) {
+        const picks = document.createElement('div');
+        picks.className = 'chat-track-picks';
+        picks.innerHTML = chatTracks.map(renderChatTrackCard).join('');
+        loadingEl.appendChild(picks);
+      }
       // Detect responses with 3+ tracks and offer save-as-playlist
-      const tracks = extractTracksFromChatHTML(loadingEl.innerHTML);
+      const tracks = chatTracks;
       if (tracks.length >= 3) {
         const saveId = 'sv_' + Date.now();
         chatSaveableMessages[saveId] = tracks;
@@ -727,10 +745,15 @@ async function sendChat() {
         loadingEl.appendChild(bar);
       }
     }
-    const cleanReply = renderedReply.replace(/["']?\s*(?:target|rel|class)=["'][^>]*>(?:\s*↗[^\n↗]*)*/gi, '').replace(/<[^>]*>/g, '');
-    chatHistory.push({ role: 'ai', text: cleanReply });
+    const cleanReply = visibleReply
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim();
+    const trackMemory = chatTracks.map(track => `<!--softwav-track:${encodeURIComponent(track.artist)}|${encodeURIComponent(track.track)}-->`).join('');
+    chatHistory.push({ role: 'ai', text: cleanReply, tracks: chatTracks });
     _supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) _supabase.from('chat_messages').insert({ user_id: session.user.id, role: 'assistant', content: cleanReply });
+      if (session) _supabase.from('chat_messages').insert({ user_id: session.user.id, role: 'assistant', content: `${cleanReply}${trackMemory}` });
     });
     scrollToBottom();
   };
@@ -741,10 +764,10 @@ async function sendChat() {
       finishReply(reply);
     } catch (e) {
       console.warn('AI chat failed, using local fallback:', e.message);
-      finishReply(localChatResponse(msg, chatHistory), true);
+      finishReply(localChatResponse(msg, chatHistory));
     }
   } else {
-    setTimeout(() => finishReply(localChatResponse(msg, chatHistory), true), 120);
+    setTimeout(() => finishReply(localChatResponse(msg, chatHistory)), 120);
   }
 }
 
@@ -768,6 +791,11 @@ Personality rules — do NOT break these:
 - If someone is just chatting or venting, respond to the person first before jumping to music.
 - Every time you mention a song or recommend a track, ALWAYS include both a Spotify and Apple Music search link directly after it. Format them on the same line after the track name. Spotify: https://open.spotify.com/search/ARTIST%20TRACK — Apple Music: https://music.apple.com/search?term=ARTIST%20TRACK (replace spaces with %20 in both). Example: Frank Ocean — Ivy https://open.spotify.com/search/Frank%20Ocean%20Ivy https://music.apple.com/search?term=Frank%20Ocean%20Ivy. Do this for EVERY song mentioned, every time, no exceptions. Never say you can't provide links. IMPORTANT: output ONLY the raw URLs as plain text — do NOT wrap them in any HTML tags like &lt;a href&gt;. No HTML whatsoever.
 
+Account memory:
+- Use the user's previous messages and preferences to keep recommendations personal.
+- Avoid repeating tracks in the recent-pick list unless the user asks for them.
+- When a request is broad, ask one thoughtful follow-up instead of guessing.
+
 Artist roster:
 ${artistContext}
 
@@ -775,6 +803,8 @@ Music rules:
 - If someone asks for a playlist of N songs, give exactly N tracks — no matter how large. Never cut it short.
 - Always mention at least one specific track and why it fits the mood
 - Use your own knowledge of what track best fits the requested mood — don't just default to the most popular song
+- Do not repeat tracks from the recent-pick list unless the user asks for them.
+- Do not use arrow symbols or arrow emojis in your wording.
 - If you don't know enough about something, say so honestly
 - If someone's message is vague — just "sad", "chill vibes", "something good" — do NOT flood them with recs. Ask ONE specific follow-up to get more texture before recommending. Something like "what kind of sad? numb and hollow, or full-on crying in the car?" or "what's the setting — late night alone, daytime, driving?"
 - The more specific a person's description, the more precise your picks should be. Match the texture of what they give you.${lastGeneratedPlaylist ? `
@@ -784,11 +814,18 @@ Title: "${lastGeneratedPlaylist.title}" · Mood: "${lastGeneratedPlaylist.mood}"
 Tracks: ${lastGeneratedPlaylist.tracks.map(t => t.artist + ' — ' + t.track).join(', ')}
 If they ask for more or what else fits, use this playlist's texture and mood as the template.` : ''}`;
 
+  const recentPicks = getRecentChatTracks(chatHistory).slice(0, 30);
+  const memoryContext = recentPicks.length
+    ? `\n\nRecent tracks already recommended to this account (avoid repeating unless requested):\n${recentPicks.map(track => `- ${track.artist} — ${track.track}`).join('\n')}`
+    : '';
+  const previousMessages = chatHistory.slice(0, -1).slice(-10);
   const messages = [
-    { role: 'system', content: systemPrompt },
-    ...chatHistory.slice(-10).map(h => ({
+    { role: 'system', content: `${systemPrompt}${memoryContext}` },
+    ...previousMessages.map(h => ({
       role: h.role === 'user' ? 'user' : 'assistant',
-      content: h.text.replace(/<[^>]*>/g, '')
+      content: h.text.replace(/<[^>]*>/g, '') + (h.tracks?.length
+        ? `\nRecent picks in that reply: ${h.tracks.map(track => `${track.artist} — ${track.track}`).join('; ')}`
+        : '')
     })),
     { role: 'user', content: userMsg }
   ];
@@ -813,19 +850,81 @@ async function loadChatHistory() {
     const { data, error } = await _supabase
       .from('chat_messages')
       .select('role,content')
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(100);
     if (error) throw error;
     if (!data || data.length === 0) return;
     const msgs = document.getElementById('chatMessages');
     msgs.innerHTML = '';
     chatHistory = [];
-    data.forEach(row => {
+    data.reverse().forEach(row => {
       const role = row.role === 'assistant' ? 'ai' : 'user';
-      appendChatMsg(role, row.content);
-      chatHistory.push({ role, text: row.content });
+      const tracks = role === 'ai' ? parseStoredChatTracks(row.content) : [];
+      const text = role === 'ai'
+        ? row.content.replace(/<!--softwav-track:[^>]*-->/g, '').trim()
+        : row.content;
+      const safeText = escapeHtml(text).replace(/\n/g, '<br>');
+      appendChatMsg(role, safeText + (tracks.length ? `<div class="chat-track-picks">${tracks.map(renderChatTrackCard).join('')}</div>` : ''));
+      chatHistory.push({ role, text, tracks });
     });
   } catch(e) { console.error('loadChatHistory:', e); }
+}
+
+function getRecentChatTracks(history = chatHistory) {
+  const recent = [];
+  const seen = new Set();
+  for (const message of [...history].reverse()) {
+    if (message.role !== 'ai') continue;
+    for (const track of message.tracks || []) {
+      const key = getTrackFeedbackKey(track);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      recent.push({ artist: track.artist, track: track.track });
+    }
+  }
+  return recent.slice(0, 30);
+}
+
+function getRecentChatTrackKeys(history = chatHistory) {
+  return getRecentChatTracks(history).map(track => getTrackFeedbackKey(track));
+}
+
+function renderChatTrackCard(track) {
+  const artist = String(track.artist || '').trim();
+  const title = String(track.track || '').trim();
+  const query = `${artist} ${title}`.trim();
+  const spotifyUrl = `https://open.spotify.com/search/${spotifyQ(query)}`;
+  const appleUrl = `https://music.apple.com/search?term=${appleQ(query)}`;
+  return `<div class="chat-track-card">
+    <div class="chat-track-card-copy"><span class="chat-track-card-artist">${escapeHtml(artist)}</span><span class="chat-track-card-title">${escapeHtml(title)}</span></div>
+    <div class="chat-track-card-actions">
+      <button type="button" class="ai-track-link" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist))},${escapeHtml(JSON.stringify(title))})">Preview</button>
+      <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Spotify</a>
+      <a href="${appleUrl}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Apple Music</a>
+    </div>
+  </div>`;
+}
+
+async function playChatTrackPreview(artist, track) {
+  const playedOnDeezer = await playDeezerTrackPreview(artist, track);
+  if (playedOnDeezer) return;
+  await previewAudiusMatch(artist, track);
+}
+
+function parseStoredChatTracks(content = '') {
+  const tracks = [];
+  const marker = /<!--softwav-track:([^|]+)\|([^>]+)-->/g;
+  let match;
+  while ((match = marker.exec(content)) !== null) {
+    try {
+      const artist = decodeURIComponent(match[1]);
+      const track = decodeURIComponent(match[2]);
+      if (artist && track) tracks.push({ artist, track });
+    } catch (error) {
+      console.warn('A saved chat track could not be restored:', error);
+    }
+  }
+  return tracks;
 }
 
 function appendChatMsg(role, html, id = null) {
