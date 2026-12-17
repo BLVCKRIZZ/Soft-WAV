@@ -21,7 +21,7 @@
             Choose a feeling or describe a moment. Your artist pool shapes the playlist, and you can save it to your library.
           </div>
           <div id="emailInfoDetails" class="auth-intro-details" hidden>
-            Create an account with your email and password. Open the confirmation link we send, then return to Soft WAV and sign in with the same email and password.
+            Create an account with your email and password. Confirm the email link to return to Soft WAV. If you are not signed in automatically, sign in with the same details.
           </div>
         </div>
       </div>
@@ -38,7 +38,7 @@
     <!-- Login form -->
     <div id="loginForm" style="display:none;">
       <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Sign in</div>
-      <div style="font-size:0.58rem;color:var(--muted);line-height:1.7;margin-bottom:1rem;">After email confirmation, sign in with the same address and password here.</div>
+      <div style="font-size:0.58rem;color:var(--muted);line-height:1.7;margin-bottom:1rem;">After email confirmation, you should return to Soft WAV. Sign in here if you are not signed in automatically.</div>
       <div id="authActionMessage" role="status" hidden style="font-size:0.58rem;color:var(--text-soft);line-height:1.6;margin-bottom:1rem;padding:0.6rem 0.75rem;border:1px solid var(--border);"></div>
       <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Email</div>
       <input id="authEmail" type="email" class="apikey-input" placeholder="you@example.com" style="margin-bottom:1rem;" onkeydown="authKeyDown(event)">
@@ -52,7 +52,7 @@
     <!-- Signup form -->
     <div id="signupForm" style="display:none;">
       <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem;">Create account</div>
-      <div style="font-size:0.58rem;color:var(--muted);line-height:1.7;margin-bottom:1rem;">Create your account, confirm the email link, then come back and sign in again with your details.</div>
+      <div style="font-size:0.58rem;color:var(--muted);line-height:1.7;margin-bottom:1rem;">Create your account and confirm the email link. You should return to Soft WAV; if needed, sign in with these details.</div>
       <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Name</div>
       <input id="signupName" type="text" class="apikey-input" placeholder="Your name" style="margin-bottom:1rem;" onkeydown="signupKeyDown(event)">
       <div style="font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Email</div>
@@ -67,7 +67,7 @@
     <!-- Confirm email notice -->
     <div id="confirmNotice" style="display:none;text-align:center;">
       <div style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:300;margin-bottom:0.75rem;">Check your email</div>
-      <div style="font-size:0.6rem;color:var(--muted);line-height:1.7;margin-bottom:1.5rem;">We sent a confirmation link to your address. Click it to activate your account, then come back and sign in with the same email and password.</div>
+      <div style="font-size:0.6rem;color:var(--muted);line-height:1.7;margin-bottom:1.5rem;">We sent a confirmation link to your address. Open it to return to Soft WAV. If you are not signed in automatically, sign in with the same email and password.</div>
       <button class="btn" style="font-size:0.58rem;" onclick="showLogin()">Back to sign in</button>
     </div>
     <div style="margin-top:1.25rem;text-align:center;font-size:0.48rem;color:var(--muted);">

@@ -6,6 +6,7 @@ const {
   addTrackToPlaylist,
   buildTrackFeedbackKey,
   findExactDeezerTrackMatch,
+  getDailyDiscoverySeeds,
   getDailyTrackSuggestions,
 } = require('./recommendation-engine.js');
 
@@ -40,6 +41,18 @@ test('daily track picks stay stable for a day and rotate without repeating yeste
   assert.equal(getDailyTrackSuggestions(artists, 3, new Date('invalid')).length, 0);
 });
 
+test('daily discovery seeds stay stable each day and rotate across the catalog', () => {
+  const seeds = ['Artist One', 'Artist Two', 'Artist Three', 'Artist Four', 'Artist Five'];
+  const today = new Date(2026, 11, 17);
+  const tomorrow = new Date(2026, 11, 18);
+
+  const firstSet = getDailyDiscoverySeeds(seeds, 3, today);
+  assert.deepEqual(getDailyDiscoverySeeds(seeds, 3, today), firstSet);
+  assert.equal(new Set(firstSet).size, 3);
+  assert.notDeepEqual(getDailyDiscoverySeeds(seeds, 3, tomorrow), firstSet);
+  assert.equal(getDailyDiscoverySeeds(seeds, 3, new Date('invalid')).length, 0);
+});
+
 test('rankTrackMatches favors vibe-fit deep cuts before obvious radio hits', () => {
   const tracks = [
     { title: 'Love', artist: { name: 'Leon Thomas' }, preview: { available: true, url: 'https://example.com/1' } },
@@ -52,6 +65,18 @@ test('rankTrackMatches favors vibe-fit deep cuts before obvious radio hits', () 
   assert.ok(ranked[0].title === 'MUTT' || ranked[0].title === 'My Muse');
   assert.ok(!ranked.some((track) => track.title === 'MUTT (CB REMIX)'));
   assert.ok(ranked.length <= 5);
+});
+
+test('rankTrackMatches favors lower-popularity tracks without excluding popular ones', () => {
+  const tracks = [
+    { title: 'Quiet Rain', artist: { name: 'Leon Thomas' }, rank: 920000, preview: { available: true, url: 'https://example.com/popular' } },
+    { title: 'Velvet Window', artist: { name: 'Leon Thomas' }, rank: 120000, preview: { available: true, url: 'https://example.com/deep-cut' } },
+  ];
+
+  const ranked = rankTrackMatches(tracks, 'Leon Thomas', {}, { random: () => 0.5 });
+
+  assert.equal(ranked[0].title, 'Velvet Window');
+  assert.ok(ranked.some(track => track.title === 'Quiet Rain'));
 });
 
 test('rankTrackMatches rotates recently suggested tracks out of the top results', () => {

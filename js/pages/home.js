@@ -1,5 +1,6 @@
 const HOME_DAILY_PICK_COUNT = 3;
-const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v1';
+const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v3';
+const HOME_DAILY_DISCOVERY_GROUPS = new Set(['g2', 'g3', 'g4']);
 const HOME_DAILY_IMAGE_HOSTS = [
   'cdn-images.dzcdn.net',
   'cdns-images.dzcdn.net',
@@ -54,14 +55,15 @@ function renderHomeDailyTracks(container, tracks) {
     return `<article class="home-daily-card ${index === 0 ? 'home-daily-card-lead' : ''}">
       <div class="home-daily-artwork">
         ${artwork ? `<img src="${escapeHtml(artwork)}" alt="Cover art for ${escapeHtml(trackTitle)}" loading="lazy">` : '<span class="home-daily-artwork-fallback" aria-hidden="true">Soft WAV</span>'}
-        <span class="home-daily-artwork-index">0${index + 1}</span>
+        <button type="button" class="home-daily-artwork-play" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playDeezerPreview(${safeTrackJson})">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.8v10.4a.8.8 0 0 0 1.2.7l8.4-5.2a.8.8 0 0 0 0-1.4l-8.4-5.2a.8.8 0 0 0-1.2.7Z" fill="currentColor"/></svg>
+        </button>
       </div>
       <div class="home-daily-card-copy">
-        <div class="home-daily-card-kicker">${escapeHtml(mood)} · Today’s pick</div>
+        <div class="home-daily-card-kicker">${escapeHtml(mood)}</div>
         <h3>${escapeHtml(trackTitle)}</h3>
         <p>${escapeHtml(artistName)} <span aria-hidden="true">·</span> ${escapeHtml(albumTitle)}</p>
         <div class="home-daily-card-actions">
-          <button type="button" class="home-daily-preview" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playDeezerPreview(${safeTrackJson})">Preview</button>
           <a href="${spotifyUrl}" target="_blank" rel="noopener noreferrer">Spotify</a>
           <a href="${appleMusicUrl}" target="_blank" rel="noopener noreferrer">Apple Music</a>
         </div>
@@ -95,31 +97,117 @@ async function fetchHomeDailyTrack(candidate) {
   return { ...match, dailyMood: candidate.mood };
 }
 
+async function fetchHomeDailySearch(artist) {
+  const query = artist.name;
+  const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=10`));
+  if (!response.ok) throw new Error(`Daily music search failed (${response.status}).`);
+  const payload = await response.json();
+  const engine = globalThis.SoftWavRecommendationEngine;
+  const expectedArtist = engine.normalizeSearchText(artist.name);
+  return Array.isArray(payload?.results)
+    ? payload.results
+      .filter(track => engine.normalizeSearchText(track?.artist?.name) === expectedArtist)
+      .map(track => ({ ...track, dailyMood: artist.moods?.[0] || artist.genre || 'Curated' }))
+    : [];
+}
+
+function createHomeDailyRandom(date) {
+  let seed = Math.floor(Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  ) / 86400000) >>> 0;
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+}
+
+function rankHomeDailyTracks(engine, candidates, date) {
+  const tracks = [...candidates.values()];
+  if (!tracks.length) return [];
+  const feedback = typeof getTrackFeedbackState === 'function' ? getTrackFeedbackState() : {};
+  const recentlySuggested = typeof getRecentlySuggestedTrackKeys === 'function'
+    ? getRecentlySuggestedTrackKeys()
+    : [];
+  const ranked = engine.rankTrackMatches(tracks, '', feedback, {
+    recentlySuggested,
+    limit: tracks.length,
+    random: createHomeDailyRandom(date),
+  });
+  const picks = [];
+  const seenTracks = new Set();
+  const seenArtists = new Set();
+
+  ranked.forEach((track) => {
+    const key = getTrackFeedbackKey(track);
+    if (!key || seenTracks.has(key) || picks.length >= HOME_DAILY_PICK_COUNT) return;
+    const artistKey = engine.normalizeSearchText(track.artist?.name || track.artist || '');
+    if (seenArtists.has(artistKey)) return;
+    seenTracks.add(key);
+    seenArtists.add(artistKey);
+    picks.push(track);
+  });
+  if (picks.length < HOME_DAILY_PICK_COUNT) {
+    ranked.forEach((track) => {
+      const key = getTrackFeedbackKey(track);
+      if (!key || seenTracks.has(key) || picks.length >= HOME_DAILY_PICK_COUNT) return;
+      seenTracks.add(key);
+      picks.push(track);
+    });
+  }
+  return picks;
+}
+
 async function resolveHomeDailySongs(dateKey, date) {
   const engine = globalThis.SoftWavRecommendationEngine;
-  if (!engine || typeof engine.getDailyTrackSuggestions !== 'function') {
+  if (
+    !engine ||
+    typeof engine.getDailyTrackSuggestions !== 'function' ||
+    typeof engine.getDailyDiscoverySeeds !== 'function' ||
+    typeof engine.rankTrackMatches !== 'function'
+  ) {
     throw new Error('Daily curation is unavailable.');
   }
 
-  const candidates = engine.getDailyTrackSuggestions(ARTISTS, Math.min(24, ARTISTS.length * 3), date);
-  const picks = [];
-  const seen = new Set();
-  for (let offset = 0; offset < candidates.length && picks.length < HOME_DAILY_PICK_COUNT; offset += 3) {
-    const batch = candidates.slice(offset, offset + 3);
-    const results = await Promise.all(batch.map(async candidate => {
-      try {
-        return await fetchHomeDailyTrack(candidate);
-      } catch (error) {
-        console.warn(`Could not verify today’s pick ${candidate.artist} — ${candidate.track}:`, error);
-        return null;
-      }
-    }));
-    results.filter(Boolean).forEach(track => {
-      const key = getTrackFeedbackKey(track);
-      if (seen.has(key) || picks.length >= HOME_DAILY_PICK_COUNT) return;
-      seen.add(key);
-      picks.push(track);
-    });
+  const candidates = new Map();
+  const addCandidate = (track) => {
+    if (!track?.preview?.available || !track.preview.url) return;
+    const key = getTrackFeedbackKey(track);
+    if (key && !candidates.has(key)) candidates.set(key, track);
+  };
+  const deeperArtists = ARTISTS.filter(artist => HOME_DAILY_DISCOVERY_GROUPS.has(artist.group));
+  const widerArtists = ARTISTS.filter(artist => !HOME_DAILY_DISCOVERY_GROUPS.has(artist.group));
+  const selectedArtists = [
+    ...engine.getDailyDiscoverySeeds(deeperArtists.map(artist => artist.name), 4, date),
+    ...engine.getDailyDiscoverySeeds(widerArtists.map(artist => artist.name), 2, date),
+  ].map(name => ARTISTS.find(artist => artist.name === name)).filter(Boolean);
+  const discoveryResults = await Promise.all(selectedArtists.map(async (artist) => {
+    try {
+      return await fetchHomeDailySearch(artist);
+    } catch (error) {
+      console.warn(`Could not search today’s ${artist.name} tracks:`, error);
+      return [];
+    }
+  }));
+  discoveryResults.flat().forEach(addCandidate);
+
+  let picks = rankHomeDailyTracks(engine, candidates, date);
+  if (picks.length < HOME_DAILY_PICK_COUNT) {
+    const catalogCandidates = engine.getDailyTrackSuggestions(ARTISTS, Math.min(24, ARTISTS.length * 3), date);
+    for (let offset = 0; offset < catalogCandidates.length && picks.length < HOME_DAILY_PICK_COUNT; offset += 3) {
+      const batch = catalogCandidates.slice(offset, offset + 3);
+      const results = await Promise.all(batch.map(async candidate => {
+        try {
+          return await fetchHomeDailyTrack(candidate);
+        } catch (error) {
+          console.warn(`Could not verify today’s pick ${candidate.artist} — ${candidate.track}:`, error);
+          return null;
+        }
+      }));
+      results.filter(Boolean).forEach(addCandidate);
+      picks = rankHomeDailyTracks(engine, candidates, date);
+    }
   }
 
   if (picks.length !== HOME_DAILY_PICK_COUNT) {
@@ -289,11 +377,10 @@ function renderHomeView(container) {
     <section class="home-daily-section" aria-labelledby="homeDailyTitle">
       <div class="home-daily-heading">
         <div>
-          <div class="home-daily-eyebrow">A Soft WAV daily edition · ${escapeHtml(dailyDateLabel)}</div>
-          <h2 id="homeDailyTitle">Three songs for today</h2>
-          <p>Freshly chosen. Preview here, then open it on Spotify or Apple Music.</p>
+          <div class="home-daily-eyebrow">The Soft WAV edit · ${escapeHtml(dailyDateLabel)}</div>
+            <h2 id="homeDailyTitle">On rotation today</h2>
+            <p>New discoveries first. Familiar favorites when they fit.</p>
         </div>
-        <span class="home-daily-mark" aria-hidden="true">SW / 01</span>
       </div>
       <div class="home-daily-grid" id="homeDailySongs" aria-live="polite">
         <div class="home-daily-loading" role="status">Finding today’s records…</div>

@@ -102,6 +102,13 @@
       score -= 14;
     }
 
+    const popularityRank = Number(track?.rank);
+    if (Number.isFinite(popularityRank)) {
+      if (popularityRank >= 800000) score -= 18;
+      else if (popularityRank >= 500000) score -= 11;
+      else if (popularityRank >= 250000) score -= 5;
+    }
+
     if (/^(love|heart|summer|forever|alone|tonight|nights|baby|beautiful)$/i.test(rawTitle.trim())) {
       score -= 18;
     }
@@ -167,8 +174,47 @@
 
     return selectionPool
       .sort((a, b) => b.score - a.score || (String(a.track?.title || '').length - String(b.track?.title || '').length))
-      .slice(0, 5)
+      .slice(0, Math.max(1, Math.floor(Number(options?.limit) || 5)))
       .map(({ track }) => track);
+  }
+
+  function getDailyDiscoverySeeds(seeds = [], count = 4, date = new Date()) {
+    if (!Array.isArray(seeds)) return [];
+    const requestedCount = Math.max(0, Math.floor(Number(count) || 0));
+    if (!requestedCount) return [];
+
+    const candidates = [...new Set(
+      seeds.map((seed) => String(seed || '').trim()).filter(Boolean)
+    )];
+    if (!candidates.length) return [];
+    const safeDate = date instanceof Date ? date : new Date(date);
+    if (!Number.isFinite(safeDate.getTime())) return [];
+
+    const dayNumber = Math.floor(Date.UTC(
+      safeDate.getFullYear(),
+      safeDate.getMonth(),
+      safeDate.getDate()
+    ) / 86400000);
+    const shuffledForDay = (day) => {
+      const shuffled = [...candidates];
+      let seed = (day ^ 0x9e3779b9) >>> 0;
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const swapIndex = seed % (index + 1);
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+      }
+      return shuffled;
+    };
+    const resultCount = Math.min(requestedCount, candidates.length);
+    const previousDay = new Set(shuffledForDay(dayNumber - 1).slice(0, resultCount));
+    const today = shuffledForDay(dayNumber);
+    const fresh = today.filter(seed => !previousDay.has(seed)).slice(0, resultCount);
+    if (fresh.length >= resultCount) return fresh;
+    const selected = new Set(fresh);
+    return [
+      ...fresh,
+      ...today.filter(seed => !selected.has(seed)).slice(0, resultCount - fresh.length),
+    ];
   }
 
   function getDailyTrackSuggestions(artists = [], count = 3, date = new Date()) {
@@ -254,6 +300,7 @@
     buildTrackFeedbackKey,
     findExactDeezerTrackMatch,
     rankTrackMatches,
+    getDailyDiscoverySeeds,
     getDailyTrackSuggestions,
     addTrackToPlaylist,
     scoreTrackForVibe,

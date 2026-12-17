@@ -11,6 +11,15 @@
 // Publishable key → same page, under "Project API keys"
 const SUPABASE_URL  = 'https://mbecdcimfjodnjihfmwz.supabase.co';
 const SUPABASE_KEY  = 'sb_publishable_QDJXehjsHTQnTcqu1m2Utg_nPnDwA_z';
+const SOFT_WAV_PRODUCTION_URL = 'https://blvckrizz.github.io/Soft-WAV/';
+const EMAIL_CONFIRMATION_PARAM = 'email_confirmation';
+const emailConfirmationReturnUrl = new URL(window.location.href);
+const emailConfirmationReturn = emailConfirmationReturnUrl.searchParams.get(EMAIL_CONFIRMATION_PARAM) === '1';
+const emailConfirmationError = (() => {
+  const fragment = new URLSearchParams(emailConfirmationReturnUrl.hash.slice(1));
+  return emailConfirmationReturnUrl.searchParams.get('error_description')
+    || fragment.get('error_description');
+})();
 
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const GUEST_ACCESS_STORAGE_KEY = 'softWavGuestAccess';
@@ -128,6 +137,18 @@ function clearAuthError() {
 function authKeyDown(e) { if (e.key === 'Enter') signIn(); }
 function signupKeyDown(e) { if (e.key === 'Enter') signUp(); }
 
+function getEmailConfirmationRedirectUrl() {
+  const currentUrl = new URL(window.location.href);
+  const localHosts = ['localhost', '127.0.0.1', '[::1]'];
+  const redirectUrl = localHosts.includes(currentUrl.hostname)
+    ? new URL(SOFT_WAV_PRODUCTION_URL)
+    : new URL(currentUrl.pathname, currentUrl.origin);
+  redirectUrl.search = '';
+  redirectUrl.hash = '';
+  redirectUrl.searchParams.set(EMAIL_CONFIRMATION_PARAM, '1');
+  return redirectUrl.toString();
+}
+
 async function signIn() {
   clearAuthError();
   const email    = document.getElementById('authEmail').value.trim();
@@ -149,14 +170,11 @@ async function signUp() {
   const password = document.getElementById('signupPassword').value;
   if (!name || !email || !password) { showAuthError('Please fill in all fields.'); return; }
   if (password.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
-  const emailRedirectTo = new URL(window.location.href);
-  emailRedirectTo.search = '';
-  emailRedirectTo.hash = '';
   const { error } = await _supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: emailRedirectTo.toString(),
+      emailRedirectTo: getEmailConfirmationRedirectUrl(),
       data: { display_name: name }
     }
   });
@@ -239,9 +257,32 @@ function syncAccessControls(user) {
 
 setupMiniPlayerControls();
 
+let emailConfirmationReturnHandled = false;
+function handleEmailConfirmationReturn(event, session) {
+  if (!emailConfirmationReturn || emailConfirmationReturnHandled
+    || (!session && event !== 'INITIAL_SESSION')) return;
+
+  emailConfirmationReturnHandled = true;
+  const callbackUrl = new URL(window.location.href);
+  callbackUrl.searchParams.delete(EMAIL_CONFIRMATION_PARAM);
+  callbackUrl.searchParams.delete('error');
+  callbackUrl.searchParams.delete('error_code');
+  callbackUrl.searchParams.delete('error_description');
+  callbackUrl.hash = '';
+  window.history.replaceState(window.history.state, '', `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`);
+
+  if (!session) {
+    const message = emailConfirmationError
+      ? `Email confirmation failed: ${emailConfirmationError}`
+      : 'Your email is confirmed. Sign in with the same email and password to continue.';
+    openSignIn(message);
+  }
+}
+
 // Watch auth state — this fires on load and on every login/logout
 _supabase.auth.onAuthStateChange((event, session) => {
   syncAccessControls(session?.user);
+  handleEmailConfirmationReturn(event, session);
   if (session) {
     guestAccessRequested = false;
     persistGuestAccessPreference(false);

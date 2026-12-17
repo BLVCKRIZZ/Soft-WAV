@@ -1815,30 +1815,23 @@
     flex-shrink: 0;
   }
   .home-daily-section {
-    position: relative;
-    overflow: hidden;
     margin: 0 0 2.5rem;
     padding: clamp(1.1rem, 3vw, 1.8rem);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 18px;
-    background:
-      radial-gradient(ellipse at 2% 4%, rgba(128,73,137,0.2), transparent 42%),
-      radial-gradient(ellipse at 96% 96%, rgba(180,111,58,0.16), transparent 44%),
-      linear-gradient(135deg, #17151a 0%, #111214 58%, #171412 100%);
-    box-shadow: 0 18px 55px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    background: #101113;
   }
   .home-daily-heading {
     display: flex;
-    justify-content: space-between;
     align-items: flex-start;
     gap: 1rem;
     margin-bottom: 1.2rem;
   }
   .home-daily-eyebrow,
   .home-daily-card-kicker {
-    color: #d3b9cf;
+    color: #b2b2b2;
     font: 600 0.56rem/1.5 'Manrope', sans-serif;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
   }
   .home-daily-heading h2 {
@@ -1851,85 +1844,108 @@
     color: rgba(255,255,255,0.62);
     font: 400 0.68rem/1.55 'Manrope', sans-serif;
   }
-  .home-daily-mark {
-    flex: 0 0 auto;
-    padding: 0.35rem 0.5rem;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 999px;
-    color: rgba(255,255,255,0.55);
-    font: 600 0.48rem 'Manrope', sans-serif;
-    letter-spacing: 0.1em;
-  }
   .home-daily-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(118px, 1fr));
-    gap: 0.7rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.2rem;
+    align-items: start;
   }
   .home-daily-card {
-    --daily-glow: rgba(120, 81, 132, 0.22);
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--daily-glow), rgba(17,18,20,0.96) 62%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-    transition: border-color 180ms ease, transform 180ms ease;
-  }
-  .home-daily-card:nth-child(2) { --daily-glow: rgba(159, 92, 54, 0.22); }
-  .home-daily-card:nth-child(3) { --daily-glow: rgba(61, 111, 104, 0.22); }
-  .home-daily-card:hover { border-color: rgba(255,255,255,0.24); transform: translateY(-2px); }
-  .home-daily-card-lead {
-    grid-row: span 2;
     display: flex;
+    min-width: 0;
     flex-direction: column;
+    align-items: center;
+    background: transparent;
+    animation: home-daily-card-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .home-daily-card:not(.home-daily-card-lead) {
-    display: grid;
-    grid-template-columns: minmax(86px, 0.34fr) minmax(0, 1fr);
-    align-items: stretch;
-  }
-  .home-daily-card:not(.home-daily-card-lead) .home-daily-artwork {
-    width: 100%;
-    height: 100%;
-    min-height: 118px;
-    aspect-ratio: auto;
-  }
+  .home-daily-card:nth-child(2) { animation-delay: 90ms; }
+  .home-daily-card:nth-child(3) { animation-delay: 180ms; }
   .home-daily-artwork {
+    --orbit-radius: clamp(54px, 7vw, 82px);
     position: relative;
     overflow: hidden;
     display: grid;
+    width: clamp(128px, 16vw, 184px);
     aspect-ratio: 1;
     place-items: center;
-    background: linear-gradient(145deg, var(--daily-glow), #141416 70%);
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 50%;
+    background: #1a1b1d;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.24);
+    animation: home-daily-artwork-in 760ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms ease, box-shadow 520ms ease;
   }
-  .home-daily-card-lead .home-daily-artwork { aspect-ratio: 1.72; }
   .home-daily-artwork::after {
     position: absolute;
-    inset: 45% 0 0;
+    z-index: 3;
+    top: calc(50% - 3px);
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 12px rgba(255,255,255,0.9);
     content: "";
+    opacity: 0;
     pointer-events: none;
-    background: linear-gradient(180deg, transparent, rgba(0,0,0,0.32));
   }
   .home-daily-artwork img {
+    position: relative;
+    z-index: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 450ms ease;
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .home-daily-card:hover .home-daily-artwork img { transform: scale(1.035); }
-  .home-daily-artwork-index {
+  .home-daily-artwork-play {
     position: absolute;
-    z-index: 1;
-    right: 0.6rem;
-    bottom: 0.55rem;
-    color: rgba(255,255,255,0.88);
-    font: 500 0.57rem 'Manrope', sans-serif;
-    letter-spacing: 0.1em;
-    text-shadow: 0 1px 8px rgba(0,0,0,0.65);
+    z-index: 2;
+    display: grid;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,0.74);
+    border-radius: 50%;
+    background: rgba(15,16,18,0.76);
+    color: #fff;
+    opacity: 0;
+    transform: scale(0.72);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.28);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: opacity 220ms ease, transform 420ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease;
   }
+  .home-daily-artwork-play svg {
+    width: 23px;
+    height: 23px;
+    margin-left: 2px;
+  }
+  .home-daily-artwork-play:active { transform: scale(0.91); }
+  .home-daily-artwork-play:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+  }
+  .home-daily-card:hover .home-daily-artwork,
+  .home-daily-card:focus-within .home-daily-artwork {
+    transform: translateY(-7px) scale(1.045) rotate(-1.5deg);
+    border-color: rgba(255,255,255,0.38);
+    box-shadow: 0 20px 38px rgba(0,0,0,0.4);
+  }
+  .home-daily-card:hover .home-daily-artwork img,
+  .home-daily-card:focus-within .home-daily-artwork img { transform: scale(1.1) rotate(3deg); }
+  .home-daily-card:hover .home-daily-artwork::after,
+  .home-daily-card:focus-within .home-daily-artwork::after {
+    opacity: 1;
+    animation: home-daily-orbit 2.8s linear infinite;
+  }
+  .home-daily-card:hover .home-daily-artwork-play,
+  .home-daily-card:focus-within .home-daily-artwork-play {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .home-daily-artwork-play:hover { background: rgba(15,16,18,0.92); }
   .home-daily-artwork-fallback {
-    color: rgba(255,255,255,0.6);
+    color: rgba(255,255,255,0.62);
     font: 500 0.72rem 'Cormorant Garamond', serif;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1937,58 +1953,54 @@
   .home-daily-card-copy {
     display: flex;
     min-width: 0;
-    flex: 1;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 0.75rem 0.85rem;
+    align-items: center;
+    width: 100%;
+    padding: 0.85rem 0.25rem 0;
+    text-align: center;
   }
   .home-daily-card-copy h3 {
     max-width: 100%;
     margin: 0.2rem 0;
     color: #fff;
-    font: 500 1.14rem/1.13 'Cormorant Garamond', serif;
+    font: 500 clamp(1.2rem, 1.8vw, 1.5rem)/1.13 'Cormorant Garamond', serif;
     overflow-wrap: anywhere;
   }
-  .home-daily-card-lead .home-daily-card-copy h3 { font-size: clamp(1.35rem, 2.4vw, 1.85rem); }
   .home-daily-card-copy p {
     margin: 0;
     color: rgba(255,255,255,0.63);
-    font: 400 0.58rem/1.5 'Manrope', sans-serif;
+    font: 400 0.62rem/1.5 'Manrope', sans-serif;
   }
   .home-daily-card-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.35rem;
-    margin-top: 0.7rem;
+    margin-top: 0.6rem;
   }
-  .home-daily-card-actions a,
-  .home-daily-preview {
+  .home-daily-card-actions a {
     display: inline-flex;
-    min-height: 31px;
+    min-height: 32px;
     align-items: center;
     justify-content: center;
     padding: 0.35rem 0.55rem;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 999px;
-    background: rgba(255,255,255,0.035);
-    color: rgba(255,255,255,0.76);
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: rgba(255,255,255,0.66);
     font: 600 0.49rem 'Manrope', sans-serif;
     letter-spacing: 0.04em;
     text-decoration: none;
     cursor: pointer;
-    transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+    transition: background-color 160ms ease, color 160ms ease;
   }
-  .home-daily-preview {
-    border-color: rgba(230,213,225,0.42);
-    background: rgba(230,213,225,0.14);
-    color: #fff;
+  .home-daily-card-actions a:focus-visible {
+    outline: 2px solid rgba(255,255,255,0.82);
+    outline-offset: 3px;
   }
-  .home-daily-card-actions a:hover,
-  .home-daily-preview:hover {
-    border-color: rgba(255,255,255,0.55);
-    background: rgba(255,255,255,0.12);
+  .home-daily-card-actions a:hover {
+    background: rgba(255,255,255,0.1);
     color: #fff;
   }
   .home-daily-loading,
@@ -2005,36 +2017,73 @@
     font: 400 0.68rem 'Manrope', sans-serif;
   }
   .home-daily-unavailable { flex-wrap: wrap; padding: 1rem; }
+  @keyframes home-daily-card-enter {
+    from { opacity: 0; transform: translateY(20px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes home-daily-artwork-in {
+    from { opacity: 0; transform: scale(0.78) rotate(-10deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes home-daily-orbit {
+    from { transform: rotate(0deg) translateX(var(--orbit-radius)); }
+    to { transform: rotate(360deg) translateX(var(--orbit-radius)); }
+  }
   @media (max-width: 720px) {
-    .home-daily-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    .home-daily-grid {
+      display: flex;
+      gap: 0.9rem;
+      overflow-x: auto;
+      padding: 0.15rem 0.1rem 0.8rem;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .home-daily-grid::-webkit-scrollbar { display: none; }
     .home-daily-card,
     .home-daily-card-lead {
-      display: grid;
+      display: flex;
+      flex: 0 0 min(78%, 258px);
+      max-width: 258px;
       grid-row: auto;
-      grid-template-columns: minmax(92px, 0.38fr) minmax(0, 1fr);
-      align-items: stretch;
+      align-items: center;
+      scroll-snap-align: start;
     }
     .home-daily-artwork,
     .home-daily-card-lead .home-daily-artwork {
-      width: 100%;
-      height: 100%;
-      min-height: 118px;
-      aspect-ratio: auto;
+      width: clamp(132px, 40vw, 162px);
     }
-    .home-daily-card-copy { padding: 0.7rem; }
+    .home-daily-artwork { --orbit-radius: 65px; }
+    .home-daily-artwork-play { opacity: 1; transform: scale(1); }
+    .home-daily-card-copy { padding: 0.7rem 0.25rem 0; }
     .home-daily-card-copy h3,
-    .home-daily-card-lead .home-daily-card-copy h3 { font-size: 1.15rem; }
+    .home-daily-card-lead .home-daily-card-copy h3 { font-size: 1.3rem; }
     .home-daily-card-actions { gap: 0.3rem; margin-top: 0.5rem; }
-    .home-daily-card-actions a,
-    .home-daily-preview { min-height: 29px; padding: 0.3rem 0.45rem; font-size: 0.45rem; }
+    .home-daily-card-actions a { min-height: 30px; padding: 0.3rem 0.45rem; font-size: 0.48rem; }
   }
   @media (max-width: 420px) {
     .home-daily-section { padding: 1rem 0.8rem; }
-    .home-daily-mark { display: none; }
     .home-daily-card,
-    .home-daily-card-lead { grid-template-columns: 90px minmax(0, 1fr); }
-    .home-daily-card-copy { padding: 0.55rem; }
-    .home-daily-card-copy p { font-size: 0.53rem; }
+    .home-daily-card-lead { flex-basis: 82%; }
+    .home-daily-artwork,
+    .home-daily-card-lead .home-daily-artwork { width: clamp(132px, 42vw, 150px); }
+    .home-daily-card-copy p { font-size: 0.58rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-daily-card,
+    .home-daily-artwork,
+    .home-daily-artwork img,
+    .home-daily-artwork-play { animation: none; transition: none; }
+    .home-daily-artwork::after { display: none; }
+    .home-daily-card:hover .home-daily-artwork,
+    .home-daily-card:focus-within .home-daily-artwork,
+    .home-daily-card:hover .home-daily-artwork img,
+    .home-daily-card:focus-within .home-daily-artwork img,
+    .home-daily-artwork-play:active { transform: none; }
+    .home-daily-card-actions a { transition: none; }
+    .home-daily-grid { scroll-behavior: auto; }
   }
   .featured-playlist {
     display: flex;

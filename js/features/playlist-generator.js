@@ -564,6 +564,9 @@ Rules:
 - Only use the exact track IDs from the catalog above
 - Respect the requested reference artists, avoid artists, setting, texture, and personal context where provided
 - Never include an artist listed under "Avoid artists"
+- Choose for musical quality and mood fit, not chart position. Favor overlooked album cuts and discoveries over obvious hits, but do not exclude a familiar song when it is the strongest fit.
+- Draw from the full range of provided artists and styles; avoid defaulting to the same small group or one narrow sound.
+- Treat named artists and songs as tonal references, not required inclusions; let the mood lead to other artists and adjacent styles in the provided tracks.
 - Prioritize higher Soft Wave Scores, while keeping the sequence emotionally coherent; vary artists and avoid adjacent tracks by the same artist where possible
 - The playlist should have a poetic, evocative title (examples: "For 3am when the city's quiet", "Soft rain on a Saturday you forgot about", "The kind of love that doesn't ask questions")
 - Each track should have a one-sentence reason written in second person, present tense, poetic and evocative

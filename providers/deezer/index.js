@@ -143,6 +143,7 @@ class DeezerProvider {
       album: this.normalizeAlbum(track.album),
       duration: Number(track.duration) || 0,
       explicit: Boolean(track.explicit_lyrics),
+      rank: Number.isFinite(Number(track.rank)) ? Number(track.rank) : null,
       preview: {
         available: Boolean(previewUrl),
         url: previewUrl,

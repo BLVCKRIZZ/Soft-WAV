@@ -57,6 +57,7 @@ test('DeezerProvider retries transient upstream failures before succeeding', asy
               link: 'https://deezer.com/track/1',
               preview: 'https://example.com/preview.mp3',
               duration: 120,
+              rank: 850000,
             },
           ],
         });
@@ -68,6 +69,7 @@ test('DeezerProvider retries transient upstream failures before succeeding', asy
     const result = await provider.searchTracks('sample', 5);
     assert.equal(result.total, 1);
     assert.equal(result.results[0].title, 'Sample Song');
+    assert.equal(result.results[0].rank, 850000);
     assert.equal(calls.length, 3);
   } finally {
     global.fetch = originalFetch;
