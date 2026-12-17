@@ -2057,6 +2057,10 @@
     }
     .home-daily-artwork { --orbit-radius: 65px; }
     .home-daily-artwork-play { opacity: 1; transform: scale(1); }
+    .home-daily-card:hover .home-daily-artwork,
+    .home-daily-card:focus-within .home-daily-artwork { transform: none; }
+    .home-daily-card:hover .home-daily-artwork img,
+    .home-daily-card:focus-within .home-daily-artwork img { transform: none; }
     .home-daily-card-copy { padding: 0.7rem 0.25rem 0; }
     .home-daily-card-copy h3,
     .home-daily-card-lead .home-daily-card-copy h3 { font-size: 1.3rem; }
