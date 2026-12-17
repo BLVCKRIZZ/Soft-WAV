@@ -227,7 +227,15 @@ function extractTracksFromChatHTML(html) {
   while ((m = urlRegex.exec(html)) !== null) {
     let decoded;
     try {
-      decoded = decodeURIComponent(m[1]).replace(/\+/g, ' ').trim();
+      decoded = decodeURIComponent(m[1])
+        .replace(/\+/g, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&#(?:0*39|x0*27);|&apos;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/<\s*a\b[\s\S]*$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
     } catch (error) {
       console.warn('A chat music link could not be decoded:', error);
       continue;
@@ -698,7 +706,7 @@ function renderPlaylistOutput(data, mood) {
       ${reasonHtml}
       ${creditsHtml}
       <div class="ai-track-links">
-        <button type="button" class="ai-track-link" title="Audio preview" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">Preview</button>
+        <button type="button" class="ai-track-link" title="Audio preview" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))}, this)">Preview</button>
         ${renderStreamingServiceLink(raw)}
         ${discogsSourceUrl ? `<a href="${escapeHtml(discogsSourceUrl)}" target="_blank" rel="noopener noreferrer" class="ai-track-link">Data provided by Discogs</a>` : ''}
         ${discogsLabels.length ? `<span class="ai-track-link">Labels: ${escapeHtml(discogsLabels.join(', '))}</span>` : ''}

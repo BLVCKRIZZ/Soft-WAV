@@ -39,7 +39,7 @@ function renderAiTracks(tracks, containerId, withArtistLink = false) {
       <div class="ai-track-name">${escapeHtml(t.track)}</div>
       <div class="ai-track-reason">${escapeHtml(t.reason)}</div>
       <div class="ai-track-links">
-        <button type="button" class="ai-track-link" title="Audio preview" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))})">Preview</button>
+        <button type="button" class="ai-track-link" title="Audio preview" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(t.artist))}, ${escapeHtml(JSON.stringify(t.track))}, this)">Preview</button>
         ${renderStreamingServiceLink(raw)}
       </div>
     </div>`;

@@ -1,5 +1,5 @@
 const HOME_DAILY_PICK_COUNT = 3;
-const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v3';
+const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v4';
 const HOME_DAILY_DISCOVERY_GROUPS = new Set(['g2', 'g3', 'g4']);
 const HOME_DAILY_IMAGE_HOSTS = [
   'cdn-images.dzcdn.net',
@@ -48,11 +48,12 @@ function renderHomeDailyTracks(container, tracks) {
     const mood = track.dailyMood || findCatalogArtist(artistName)?.moods?.[0] || 'Soulful';
     const artwork = safeMusicLink(track.artwork || track.album?.cover || '', HOME_DAILY_IMAGE_HOSTS);
     const query = `${artistName} ${trackTitle}`;
+    const safeTrackJson = escapeHtml(JSON.stringify(track));
 
     return `<article class="home-daily-card ${index === 0 ? 'home-daily-card-lead' : ''}">
       <div class="home-daily-artwork">
         ${artwork ? `<img src="${escapeHtml(artwork)}" alt="Cover art for ${escapeHtml(trackTitle)}" loading="lazy">` : '<span class="home-daily-artwork-fallback" aria-hidden="true">Soft WAV</span>'}
-        <button type="button" class="home-daily-artwork-play" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artistName))},${escapeHtml(JSON.stringify(trackTitle))})">
+        <button type="button" class="home-daily-artwork-play" aria-label="Preview ${escapeHtml(trackTitle)} by ${escapeHtml(artistName)}" onclick="playDeezerPreview(${safeTrackJson},this)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.8v10.4a.8.8 0 0 0 1.2.7l8.4-5.2a.8.8 0 0 0 0-1.4l-8.4-5.2a.8.8 0 0 0-1.2.7Z" fill="currentColor"/></svg>
         </button>
       </div>

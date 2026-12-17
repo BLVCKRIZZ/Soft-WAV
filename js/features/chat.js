@@ -900,18 +900,34 @@ function renderChatTrackCard(track) {
   return `<div class="chat-track-card">
     <div class="chat-track-card-copy"><span class="chat-track-card-artist">${escapeHtml(artist)}</span><span class="chat-track-card-title">${escapeHtml(title)}</span></div>
     <div class="chat-track-card-actions">
-      <button type="button" class="ai-track-link" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist))},${escapeHtml(JSON.stringify(title))})">Preview</button>
+      <button type="button" class="ai-track-link" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist))},${escapeHtml(JSON.stringify(title))},this)">Preview</button>
       ${renderStreamingServiceLink(query)}
     </div>
   </div>`;
 }
 
-async function playChatTrackPreview(artist, track) {
-  const playedOnDeezer = await playDeezerTrackPreview(artist, track);
-  if (playedOnDeezer) return;
-  const playedOnAppleMusic = await playAppleMusicTrackPreview(artist, track);
-  if (playedOnAppleMusic) return;
-  await previewAudiusMatch(artist, track);
+async function playChatTrackPreview(artist, track, trigger = null) {
+  const requestId = beginPreviewRequest();
+  savedPlaylistPlayback = null;
+  clearInjectedAudio();
+  setPreviewButtonLoading(trigger, true);
+  try {
+    if (await playDeezerTrackPreview(artist, track, requestId)) return true;
+    if (!isCurrentPreviewRequest(requestId)) return false;
+    if (await playAppleMusicTrackPreview(artist, track, requestId)) return true;
+    if (!isCurrentPreviewRequest(requestId)) return false;
+    const played = await previewAudiusMatch(artist, track, requestId);
+    if (!played && isCurrentPreviewRequest(requestId)) {
+      showTooltip(`No preview is available for ${String(track || 'this track').trim()} right now.`);
+    }
+    return played;
+  } catch (error) {
+    console.error('playChatTrackPreview:', error);
+    if (isCurrentPreviewRequest(requestId)) showTooltip('The preview could not start. Try again.');
+    return false;
+  } finally {
+    setPreviewButtonLoading(trigger, false);
+  }
 }
 
 function parseStoredChatTracks(content = '') {

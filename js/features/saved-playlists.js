@@ -308,7 +308,7 @@ function renderPlaylistEditor(id) {
         ${t.reason ? `<div style="font-family:'Cormorant Garamond',serif;font-size:0.85rem;font-style:italic;color:rgba(255,255,255,0.55);line-height:1.5;margin-bottom:0.35rem;">${escapeHtml(t.reason)}</div>` : ''}
         ${t.replacementReason ? `<div class="playlist-meta">${escapeHtml(t.replacementReason)}</div>` : ''}
         <div style="display:flex;gap:0.4rem;">
-          <button type="button" class="ai-track-link" aria-label="Preview ${escapeHtml(t.track)} by ${escapeHtml(t.artist)}" onclick="playChatTrackPreview(${artistArg},${trackArg})">Preview</button>
+          <button type="button" class="ai-track-link" aria-label="Preview ${escapeHtml(t.track)} by ${escapeHtml(t.artist)}" onclick="playChatTrackPreview(${artistArg},${trackArg},this)">Preview</button>
           <button type="button" class="ai-track-link" onclick="replaceSavedTrack('${id}',${i})">Replace</button>
           <button type="button" class="ai-track-link" onclick="updateSavedTrackFeedback('${id}',${i},1)">More like this</button>
           <button type="button" class="ai-track-link" onclick="updateSavedTrackFeedback('${id}',${i},-1)">Less like this</button>

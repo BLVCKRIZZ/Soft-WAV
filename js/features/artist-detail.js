@@ -4,6 +4,76 @@
 
 const artistImageCache = {};
 const starterTrackArtworkCache = new Map();
+let previewRequestSequence = 0;
+let activePreviewButton = null;
+
+function beginPreviewRequest() {
+  previewRequestSequence += 1;
+  const previousButton = activePreviewButton;
+  activePreviewButton = null;
+  if (previousButton) setPreviewButtonLoading(previousButton, false);
+  return previewRequestSequence;
+}
+
+function isCurrentPreviewRequest(requestId) {
+  return requestId === previewRequestSequence;
+}
+
+function matchesPreviewArtist(candidate, requested) {
+  const actual = normalizeSearchText(candidate);
+  const target = normalizeSearchText(requested);
+  return Boolean(actual && target && (
+    actual === target ||
+    actual.startsWith(`${target} feat `) ||
+    actual.startsWith(`${target} ft `) ||
+    actual.startsWith(`${target} featuring `)
+  ));
+}
+
+function matchesPreviewTitle(candidate, requested) {
+  const actual = normalizeSearchText(candidate);
+  const target = normalizeSearchText(requested);
+  return Boolean(actual && target && (actual === target || actual.startsWith(`${target} `)));
+}
+
+function isAlternatePreviewVersion(title) {
+  return /\b(remix|cover|edit|bootleg|flip|rework|live|radio|instrumental|mashup|mix|karaoke|sped up|slowed)\b/i.test(String(title || ''));
+}
+
+function setPreviewButtonLoading(button, loading) {
+  if (!button) return;
+  if (loading && activePreviewButton && activePreviewButton !== button) {
+    const previousButton = activePreviewButton;
+    activePreviewButton = null;
+    setPreviewButtonLoading(previousButton, false);
+  }
+  if (loading) activePreviewButton = button;
+  else if (activePreviewButton === button) activePreviewButton = null;
+  const artworkButton = button.classList.contains('home-daily-artwork-play');
+  if (loading) {
+    if (!('previewText' in button.dataset)) button.dataset.previewText = button.textContent;
+    button.disabled = true;
+    button.classList.add('preview-loading');
+    button.setAttribute('aria-busy', 'true');
+    if (!artworkButton) button.textContent = 'Loading…';
+    return;
+  }
+
+  button.disabled = false;
+  button.classList.remove('preview-loading');
+  button.removeAttribute('aria-busy');
+  if (!artworkButton && 'previewText' in button.dataset) {
+    button.textContent = button.dataset.previewText;
+  }
+  delete button.dataset.previewText;
+}
+
+function discardPreviewAudio(audio) {
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load?.();
+  audio.remove();
+}
 
 function resolveArtistImageUrl(artist) {
   if (!artist) return Promise.resolve('');
@@ -87,7 +157,7 @@ function openDetail(artistId) {
       <span class="track-num">0${i+1}</span>
       ${createTrackArtworkMarkup(artist.name, t, trackKey)}
       <span class="track-name" style="flex:1;">${escapeHtml(t)}</span>
-      <button type="button" class="track-spotify" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist.name))},${escapeHtml(JSON.stringify(t))})" aria-label="Preview ${escapeHtml(t)} by ${escapeHtml(artist.name)}">Preview</button>
+      <button type="button" class="track-spotify" onclick="playChatTrackPreview(${escapeHtml(JSON.stringify(artist.name))},${escapeHtml(JSON.stringify(t))},this)" aria-label="Preview ${escapeHtml(t)} by ${escapeHtml(artist.name)}">Preview</button>
       ${renderStreamingServiceLink(raw, 'track-spotify')}
     </div>`;
   }).join('');
@@ -223,6 +293,7 @@ function setMiniPlayer(track, provider, audio) {
     navigator.mediaSession.setActionHandler('play', () => toggleMiniPlayerPlayback());
     navigator.mediaSession.setActionHandler('pause', () => toggleMiniPlayerPlayback());
     navigator.mediaSession.setActionHandler('stop', () => {
+      beginPreviewRequest();
       savedPlaylistPlayback = null;
       clearInjectedAudio();
     });
@@ -255,6 +326,7 @@ async function toggleMiniPlayerPlayback() {
 function setupMiniPlayerControls() {
   document.getElementById('miniPlayerToggle').addEventListener('click', toggleMiniPlayerPlayback);
   document.getElementById('miniPlayerStop').addEventListener('click', () => {
+    beginPreviewRequest();
     savedPlaylistPlayback = null;
     clearInjectedAudio();
   });
@@ -625,7 +697,7 @@ async function searchDeezerForArtist() {
       const artist = escapeHtml(rawArtist);
       const safeTrackJson = escapeHtml(JSON.stringify(track));
       const previewButton = track.preview?.available && track.preview?.url
-        ? `<button type="button" class="btn btn-gold" onclick="playDeezerPreview(${safeTrackJson})">Preview</button>`
+        ? `<button type="button" class="btn btn-gold" onclick="playDeezerPreview(${safeTrackJson},this)">Preview</button>`
         : '<span class="ai-track-link" style="opacity:0.7;">No official preview</span>';
 
       const trackKey = getTrackFeedbackKey(track);
@@ -670,84 +742,102 @@ async function searchDeezerForArtist() {
   }
 }
 
-async function playDeezerPreview(track) {
-  if (!track || !track.preview || !track.preview.available || !track.preview.url) {
-    showTooltip('Preview unavailable on Deezer.');
-    return;
+async function playDeezerPreview(track, trigger = null, requestId = beginPreviewRequest(), showFailure = true) {
+  if (trigger) {
+    savedPlaylistPlayback = null;
+    setPreviewButtonLoading(trigger, true);
   }
-
   clearInjectedAudio();
-  const audio = document.createElement('audio');
-  audio.id = 'deezerAudio';
-  audio.preload = 'metadata';
-  audio.src = track.preview.url;
-  audio.volume = 0.8;
-  audio.setAttribute('playsinline', '');
-  if (savedPlaylistPlayback) {
-    audio.addEventListener('ended', () => {
-      if (!savedPlaylistPlayback) return;
-      savedPlaylistPlayback.index += 1;
-      if (savedPlaylistPlayback.index >= savedPlaylistPlayback.tracks.length) {
-        savedPlaylistPlayback = null;
-        showTooltip('Playlist preview finished.');
-        return;
-      }
-      playNextSavedPlaylistTrack();
-    }, { once: true });
-  }
-  document.body.appendChild(audio);
-
+  let audio = null;
   try {
+    if (!track?.preview?.available || !track.preview.url) {
+      if (showFailure && isCurrentPreviewRequest(requestId)) showTooltip('Preview unavailable on Deezer.');
+      return false;
+    }
+
+    audio = document.createElement('audio');
+    audio.id = 'deezerAudio';
+    audio.preload = 'metadata';
+    audio.src = track.preview.url;
+    audio.volume = 0.8;
+    audio.setAttribute('playsinline', '');
+    if (savedPlaylistPlayback) {
+      audio.addEventListener('ended', () => {
+        if (!savedPlaylistPlayback) return;
+        savedPlaylistPlayback.index += 1;
+        if (savedPlaylistPlayback.index >= savedPlaylistPlayback.tracks.length) {
+          savedPlaylistPlayback = null;
+          showTooltip('Playlist preview finished.');
+          return;
+        }
+        playNextSavedPlaylistTrack();
+      }, { once: true });
+    }
+    document.body.appendChild(audio);
     await audio.play();
+    if (!isCurrentPreviewRequest(requestId)) {
+      discardPreviewAudio(audio);
+      return false;
+    }
     setMiniPlayer(track, 'Deezer', audio);
     recordDeezerPreviewPlay(track);
     showTooltip('Official Deezer preview is playing.');
+    return true;
   } catch (error) {
     console.error('playDeezerPreview:', error);
-    clearInjectedAudio();
-    if (savedPlaylistPlayback) savedPlaylistPlayback = null;
-    showTooltip('This Deezer preview is not available right now.');
+    if (isCurrentPreviewRequest(requestId)) {
+      clearInjectedAudio();
+      if (savedPlaylistPlayback) savedPlaylistPlayback = null;
+      if (showFailure) showTooltip('This Deezer preview is not available right now.');
+    } else if (audio) {
+      discardPreviewAudio(audio);
+    }
+    return false;
+  } finally {
+    setPreviewButtonLoading(trigger, false);
   }
 }
 
-async function playDeezerTrackPreview(artistName, trackName) {
+async function playDeezerTrackPreview(artistName, trackName, requestId = beginPreviewRequest()) {
   savedPlaylistPlayback = null;
   const artist = String(artistName || '').trim();
   const title = String(trackName || '').trim();
   const query = [artist, title].filter(Boolean).join(' ');
 
   if (!query) {
-    showTooltip('Preview unavailable on Deezer.');
+    if (isCurrentPreviewRequest(requestId)) showTooltip('Preview unavailable on Deezer.');
     return false;
   }
 
   try {
     const response = await fetch(apiUrl(`/api/deezer/search?q=${encodeURIComponent(query)}&limit=5`));
+    if (!isCurrentPreviewRequest(requestId)) return false;
+    if (!response.ok) throw new Error(`Deezer preview search failed (${response.status}).`);
     const payload = await response.json();
+    if (!isCurrentPreviewRequest(requestId)) return false;
     const results = Array.isArray(payload?.results) ? payload.results : [];
-    const targetArtist = normalizeSearchText(artist);
-    const targetTitle = normalizeSearchText(title);
-    const match = results.find((item) => {
-      const matchArtist = normalizeSearchText(item?.artist?.name || '');
-      const matchTitle = normalizeSearchText(item?.title || '');
-      const sameArtist = !targetArtist || matchArtist === targetArtist || matchArtist.includes(targetArtist) || targetArtist.includes(matchArtist);
-      const sameTitle = !targetTitle || matchTitle === targetTitle || matchTitle.includes(targetTitle) || targetTitle.includes(matchTitle);
-      return item?.preview?.available && item?.preview?.url && sameArtist && sameTitle;
-    }) || null;
+    const matches = results.filter((item) =>
+      item?.preview?.available && item?.preview?.url &&
+        matchesPreviewArtist(item?.artist?.name, artist) &&
+        matchesPreviewTitle(item?.title, title)
+    );
+    const match = matches.find((item) =>
+      normalizeSearchText(item.artist?.name) === normalizeSearchText(artist) &&
+      normalizeSearchText(item.title) === normalizeSearchText(title)
+    ) || matches.find((item) => !isAlternatePreviewVersion(item.title)) || null;
 
     if (!match) {
       return false;
     }
 
-    await playDeezerPreview(match);
-    return Boolean(activeAudioElement && !activeAudioElement.paused);
+    return await playDeezerPreview(match, null, requestId, false);
   } catch (error) {
     console.error('playDeezerTrackPreview:', error);
     return false;
   }
 }
 
-async function playAppleMusicTrackPreview(artistName, trackName) {
+async function playAppleMusicTrackPreview(artistName, trackName, requestId = beginPreviewRequest()) {
   const artist = String(artistName || '').trim();
   const title = String(trackName || '').trim();
   if (!artist || !title) return false;
@@ -756,17 +846,21 @@ async function playAppleMusicTrackPreview(artistName, trackName) {
     const query = encodeURIComponent(`${artist} ${title}`);
     const response = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=10`);
     if (!response.ok) throw new Error(`Apple Music preview search failed (${response.status}).`);
+    if (!isCurrentPreviewRequest(requestId)) return false;
 
     const payload = await response.json();
-    const targetArtist = normalizeSearchText(artist);
-    const targetTitle = normalizeSearchText(title);
-    const match = (Array.isArray(payload?.results) ? payload.results : []).find((item) => {
-      const matchArtist = normalizeSearchText(item?.artistName || '');
-      const matchTitle = normalizeSearchText(item?.trackName || '');
-      const sameArtist = matchArtist && (matchArtist === targetArtist || matchArtist.includes(targetArtist) || targetArtist.includes(matchArtist));
-      const sameTitle = matchTitle && (matchTitle === targetTitle || matchTitle.includes(targetTitle) || targetTitle.includes(matchTitle));
-      return item?.previewUrl && sameArtist && sameTitle;
+    if (!isCurrentPreviewRequest(requestId)) return false;
+    const matches = (Array.isArray(payload?.results) ? payload.results : []).filter((item) => {
+      return item?.previewUrl &&
+        matchesPreviewArtist(item?.artistName, artist) &&
+        matchesPreviewTitle(item?.trackName, title);
     });
+    const match = matches.find((item) =>
+      normalizeSearchText(item.artistName) === normalizeSearchText(artist) &&
+      normalizeSearchText(item.trackName) === normalizeSearchText(title)
+    ) || matches.find((item) =>
+      !isAlternatePreviewVersion(item.trackName)
+    );
     if (!match) return false;
 
     const previewUrl = new URL(match.previewUrl);
@@ -775,6 +869,7 @@ async function playAppleMusicTrackPreview(artistName, trackName) {
       !['audio-ssl.itunes.apple.com', 'audio.itunes.apple.com'].includes(previewUrl.hostname)
     ) return false;
 
+    if (!isCurrentPreviewRequest(requestId)) return false;
     clearInjectedAudio();
     const audio = document.createElement('audio');
     audio.id = 'appleMusicAudio';
@@ -786,6 +881,10 @@ async function playAppleMusicTrackPreview(artistName, trackName) {
 
     try {
       await audio.play();
+      if (!isCurrentPreviewRequest(requestId)) {
+        discardPreviewAudio(audio);
+        return false;
+      }
       setMiniPlayer({
         title: match.trackName,
         artist: match.artistName,
@@ -795,7 +894,8 @@ async function playAppleMusicTrackPreview(artistName, trackName) {
       return true;
     } catch (error) {
       console.error('playAppleMusicTrackPreview:', error);
-      clearInjectedAudio();
+      if (isCurrentPreviewRequest(requestId)) clearInjectedAudio();
+      else discardPreviewAudio(audio);
       return false;
     }
   } catch (error) {
@@ -903,71 +1003,72 @@ function formatPlaybackTime(seconds) {
   return `${minutes}:${String(remaining).padStart(2, '0')}`;
 }
 
-async function previewAudiusMatch(artistName, trackName) {
+async function previewAudiusMatch(artistName, trackName, requestId = beginPreviewRequest()) {
   const artist = String(artistName || '').trim();
   const track = String(trackName || '').trim();
   const query = [artist, track].filter(Boolean).join(' ');
-  if (!query) {
-    showTooltip('Preview unavailable for this track right now.');
-    return;
-  }
+  if (!query) return false;
 
   try {
     const response = await fetch(apiUrl(`/api/audius/search?q=${encodeURIComponent(query)}&limit=10`));
+    if (!isCurrentPreviewRequest(requestId)) return false;
+    if (!response.ok) throw new Error(`Audius preview search failed (${response.status}).`);
     const payload = await response.json();
+    if (!isCurrentPreviewRequest(requestId)) return false;
     const results = sortAudiusResults(Array.isArray(payload?.results) ? payload.results : [], query);
     const bestMatch = results.find((item) => {
-      const itemArtist = normalizeSearchText(item.artist || '');
-      const itemTitle = normalizeSearchText(item.title || '');
-      const targetArtist = normalizeSearchText(artist);
-      const targetTitle = normalizeSearchText(track);
-      const likelyOriginal = !/(remix|cover|edit|bootleg|flip|rework|live|radio|instrumental|mashup|mix)/i.test(`${item.title || ''} ${item.artist || ''}`) && item.playable !== false;
-      return likelyOriginal && ((!targetArtist || itemArtist.includes(targetArtist) || targetArtist.includes(itemArtist)) && (!targetTitle || itemTitle.includes(targetTitle) || targetTitle.includes(itemTitle)));
+      return item.playable !== false &&
+        normalizeSearchText(item.artist) === normalizeSearchText(artist) &&
+        normalizeSearchText(item.title) === normalizeSearchText(track);
     }) || results.find((item) => {
-      const itemArtist = normalizeSearchText(item.artist || '');
-      const itemTitle = normalizeSearchText(item.title || '');
-      const targetArtist = normalizeSearchText(artist);
-      const targetTitle = normalizeSearchText(track);
-      return item.playable !== false && ((!targetArtist || itemArtist.includes(targetArtist) || targetArtist.includes(itemArtist)) && (!targetTitle || itemTitle.includes(targetTitle) || targetTitle.includes(itemTitle)));
-    }) || results[0];
+      const sameArtist = matchesPreviewArtist(item.artist, artist);
+      const sameTitle = matchesPreviewTitle(item.title, track);
+      return item.playable !== false && !isAlternatePreviewVersion(item.title) && sameArtist && sameTitle;
+    });
 
     if (!bestMatch || bestMatch.playable === false) {
-      showTooltip('No playable original Audius track is available for this match right now.');
-      return;
+      return false;
     }
 
-    await playAudiusPreview(bestMatch);
+    return await playAudiusPreview(bestMatch, requestId, false);
   } catch (error) {
     console.error('previewAudiusMatch:', error);
-    showTooltip('Preview unavailable for this track on Audius right now.');
+    return false;
   }
 }
 
-async function playAudiusPreview(track) {
+async function playAudiusPreview(track, requestId = beginPreviewRequest(), showFailure = true) {
   if (!track || !track.id) {
-    showTooltip('Preview unavailable for this track right now.');
-    return;
+    if (showFailure && isCurrentPreviewRequest(requestId)) showTooltip('Preview unavailable for this track right now.');
+    return false;
   }
 
   if (track.playable === false || track.isStreamable === false || track.isStreamGated === true) {
-    showTooltip('This Audius track is not playable through the API.');
-    return;
+    if (showFailure && isCurrentPreviewRequest(requestId)) showTooltip('This Audius track is not playable through the API.');
+    return false;
   }
+
+  if (!isCurrentPreviewRequest(requestId)) return false;
+  savedPlaylistPlayback = null;
+  clearInjectedAudio();
 
   try {
     const response = await fetch(apiUrl(`/api/audius/track/${encodeURIComponent(track.id)}`));
+    if (!isCurrentPreviewRequest(requestId)) return false;
     if (!response.ok) {
-      showTooltip('This Audius preview is unavailable right now.');
-      return;
+      if (showFailure) showTooltip('This Audius preview is unavailable right now.');
+      return false;
     }
 
     const payload = await response.json();
+    if (!isCurrentPreviewRequest(requestId)) return false;
     const resolvedTrack = payload?.track || payload?.data || payload || {};
     if (resolvedTrack.playable === false || resolvedTrack.isStreamable === false || resolvedTrack.isStreamGated === true) {
-      showTooltip('No playable Audius stream is available for this track.');
-      return;
+      if (showFailure) showTooltip('No playable Audius stream is available for this track.');
+      return false;
     }
 
+    if (!isCurrentPreviewRequest(requestId)) return false;
     clearInjectedAudio();
     const streamPath = apiUrl(`/api/audius/stream/${encodeURIComponent(track.id)}`);
     const audio = document.createElement('audio');
@@ -979,15 +1080,26 @@ async function playAudiusPreview(track) {
 
     try {
       await audio.play();
+      if (!isCurrentPreviewRequest(requestId)) {
+        discardPreviewAudio(audio);
+        return false;
+      }
       setMiniPlayer(track, 'Audius', audio);
+      return true;
     } catch (error) {
       console.error('playAudiusPreview:', error);
-      clearInjectedAudio();
-      showTooltip('The Audius preview could not start. Try again.');
+      if (isCurrentPreviewRequest(requestId)) {
+        clearInjectedAudio();
+        if (showFailure) showTooltip('The Audius preview could not start. Try again.');
+      } else {
+        discardPreviewAudio(audio);
+      }
+      return false;
     }
   } catch (error) {
     console.error('playAudiusPreview:', error);
-    showTooltip('The Audius preview could not start. Try again.');
+    if (showFailure && isCurrentPreviewRequest(requestId)) showTooltip('The Audius preview could not start. Try again.');
+    return false;
   }
 }
 

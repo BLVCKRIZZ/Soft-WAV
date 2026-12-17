@@ -1915,10 +1915,12 @@
   }
   .home-daily-artwork-play {
     position: absolute;
+    inset: 0;
     z-index: 2;
     display: grid;
     width: 50px;
     height: 50px;
+    margin: auto;
     place-items: center;
     border: 1px solid rgba(255,255,255,0.74);
     border-radius: 50%;
@@ -1960,6 +1962,19 @@
     transform: scale(1);
   }
   .home-daily-artwork-play:hover { background: rgba(15,16,18,0.92); }
+  .home-daily-artwork-play.preview-loading { opacity: 1; transform: scale(1); cursor: wait; }
+  .home-daily-artwork-play.preview-loading svg { opacity: 0; }
+  .home-daily-artwork-play.preview-loading::after {
+    position: absolute;
+    width: 19px;
+    height: 19px;
+    border: 2px solid rgba(255,255,255,0.88);
+    border-right-color: transparent;
+    border-radius: 50%;
+    content: "";
+    animation: preview-spinner 760ms linear infinite;
+  }
+  @keyframes preview-spinner { to { transform: rotate(360deg); } }
   .home-daily-artwork-fallback {
     color: rgba(255,255,255,0.62);
     font: 500 0.72rem 'Cormorant Garamond', serif;
@@ -2233,6 +2248,7 @@
     .home-daily-card:hover .home-daily-artwork img,
     .home-daily-card:focus-within .home-daily-artwork img,
     .home-daily-artwork-play:active { transform: none; }
+    .home-daily-artwork-play.preview-loading::after { animation: none; }
     .home-daily-card-actions a { transition: none; }
     .home-daily-grid { scroll-behavior: auto; }
   }
