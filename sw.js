@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soft-wav-v1';
+const CACHE_NAME = 'soft-wav-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
