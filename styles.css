@@ -1884,8 +1884,25 @@
     height: 56px;
     background: url("./Assets/soft-wav-logo-transparent-dark.svg") center / contain no-repeat;
     content: "";
-    filter: drop-shadow(0 0 4px rgba(255,255,255,0.42));
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #000);
+    mix-blend-mode: difference;
     opacity: 0;
+    pointer-events: none;
+  }
+  .home-daily-artwork::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+      circle closest-side at center,
+      transparent 0 4px,
+      rgba(255,255,255,0.16) 4.4px 4.8px,
+      rgba(0,0,0,0.2) 5.2px 5.6px,
+      transparent 6px 8px
+    );
+    content: "";
+    opacity: 0.58;
     pointer-events: none;
   }
   .home-daily-artwork img {
