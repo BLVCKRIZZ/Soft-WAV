@@ -1,5 +1,5 @@
-const HOME_DAILY_PICK_COUNT = 3;
-const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v4';
+const HOME_DAILY_PICK_COUNT = 6;
+const HOME_DAILY_CACHE_PREFIX = 'softwav_daily_picks_v5';
 const HOME_DAILY_DISCOVERY_GROUPS = new Set(['g2', 'g3', 'g4']);
 const HOME_DAILY_IMAGE_HOSTS = [
   'cdn-images.dzcdn.net',
@@ -120,40 +120,57 @@ function createHomeDailyRandom(date) {
   };
 }
 
+function getHomeDailyArtistInterests(engine) {
+  const interests = {};
+  ARTISTS.forEach((artist) => {
+    const interest = Number(userProfile?.artistInterests?.[artist.id]) || 0;
+    if (interest > 0) interests[engine.normalizeSearchText(artist.name)] = interest;
+  });
+
+  const feedback = typeof getTrackFeedbackState === 'function' ? getTrackFeedbackState() : {};
+  Object.entries(feedback.plays || {}).forEach(([key, play]) => {
+    const artistKey = engine.normalizeSearchText(String(key).split('::')[0].replace(/-/g, ' '));
+    const playCount = Number(play?.count) || 0;
+    if (artistKey && playCount > 0) {
+      interests[artistKey] = (interests[artistKey] || 0) + Math.min(3, Math.log2(playCount + 1));
+    }
+  });
+  try {
+    const details = JSON.parse(localStorage.getItem('softwav_track_details') || '{}');
+    Object.entries(details).forEach(([key, track]) => {
+      const artistKey = engine.normalizeSearchText(track?.artist || '');
+      if (!artistKey) return;
+      const rating = Number(feedback.ratings?.[key]) || 0;
+      const liked = Boolean(feedback.likes?.[key]);
+      const interest = (rating >= 4 ? 2 : 0) + (liked ? 2 : 0);
+      if (interest > 0) interests[artistKey] = (interests[artistKey] || 0) + interest;
+    });
+  } catch (error) {
+    console.warn('Listening preferences could not be restored for today’s picks:', error);
+  }
+  return interests;
+}
+
 function rankHomeDailyTracks(engine, candidates, date) {
-  const tracks = [...candidates.values()];
-  if (!tracks.length) return [];
+  if (!candidates.size) return [];
   const feedback = typeof getTrackFeedbackState === 'function' ? getTrackFeedbackState() : {};
   const recentlySuggested = typeof getRecentlySuggestedTrackKeys === 'function'
     ? getRecentlySuggestedTrackKeys()
     : [];
-  const ranked = engine.rankTrackMatches(tracks, '', feedback, {
+  const knownTrackKeys = typeof getKnownTrackKeys === 'function'
+    ? getKnownTrackKeys(feedback)
+    : [];
+  return engine.selectDailyTrackRotation([...candidates.values()], {
+    count: HOME_DAILY_PICK_COUNT,
+    feedback,
+    knownTrackKeys,
     recentlySuggested,
-    limit: tracks.length,
+    artistInterests: getHomeDailyArtistInterests(engine),
+    editorialArtistNames: ARTISTS
+      .filter(artist => HOME_DAILY_DISCOVERY_GROUPS.has(artist.group))
+      .map(artist => artist.name),
     random: createHomeDailyRandom(date),
   });
-  const picks = [];
-  const seenTracks = new Set();
-  const seenArtists = new Set();
-
-  ranked.forEach((track) => {
-    const key = getTrackFeedbackKey(track);
-    if (!key || seenTracks.has(key) || picks.length >= HOME_DAILY_PICK_COUNT) return;
-    const artistKey = engine.normalizeSearchText(track.artist?.name || track.artist || '');
-    if (seenArtists.has(artistKey)) return;
-    seenTracks.add(key);
-    seenArtists.add(artistKey);
-    picks.push(track);
-  });
-  if (picks.length < HOME_DAILY_PICK_COUNT) {
-    ranked.forEach((track) => {
-      const key = getTrackFeedbackKey(track);
-      if (!key || seenTracks.has(key) || picks.length >= HOME_DAILY_PICK_COUNT) return;
-      seenTracks.add(key);
-      picks.push(track);
-    });
-  }
-  return picks;
 }
 
 async function resolveHomeDailySongs(dateKey, date) {
@@ -162,7 +179,7 @@ async function resolveHomeDailySongs(dateKey, date) {
     !engine ||
     typeof engine.getDailyTrackSuggestions !== 'function' ||
     typeof engine.getDailyDiscoverySeeds !== 'function' ||
-    typeof engine.rankTrackMatches !== 'function'
+    typeof engine.selectDailyTrackRotation !== 'function'
   ) {
     throw new Error('Daily curation is unavailable.');
   }
@@ -175,10 +192,19 @@ async function resolveHomeDailySongs(dateKey, date) {
   };
   const deeperArtists = ARTISTS.filter(artist => HOME_DAILY_DISCOVERY_GROUPS.has(artist.group));
   const widerArtists = ARTISTS.filter(artist => !HOME_DAILY_DISCOVERY_GROUPS.has(artist.group));
+  const artistInterests = getHomeDailyArtistInterests(engine);
+  const familiarArtists = Object.entries(artistInterests)
+    .sort((left, right) => right[1] - left[1])
+    .map(([name]) => ARTISTS.find(artist => engine.normalizeSearchText(artist.name) === name))
+    .filter(Boolean)
+    .slice(0, 2);
   const selectedArtists = [
     ...engine.getDailyDiscoverySeeds(deeperArtists.map(artist => artist.name), 4, date),
     ...engine.getDailyDiscoverySeeds(widerArtists.map(artist => artist.name), 2, date),
-  ].map(name => ARTISTS.find(artist => artist.name === name)).filter(Boolean);
+    ...familiarArtists,
+  ].map(name => typeof name === 'string' ? ARTISTS.find(artist => artist.name === name) : name)
+    .filter(Boolean)
+    .filter((artist, index, artists) => artists.findIndex(item => item.id === artist.id) === index);
   const discoveryResults = await Promise.all(selectedArtists.map(async (artist) => {
     try {
       return await fetchHomeDailySearch(artist);
@@ -376,7 +402,7 @@ function renderHomeView(container) {
         <div>
           <div class="home-daily-eyebrow">The Soft WAV edit · ${escapeHtml(dailyDateLabel)}</div>
             <h2 id="homeDailyTitle">On rotation today</h2>
-            <p>New discoveries first. Familiar favorites when they fit.</p>
+            <p>A balanced mix of fresh finds, familiar sounds, and deeper cuts.</p>
         </div>
       </div>
       <div class="home-daily-grid" id="homeDailySongs" aria-live="polite">

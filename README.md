@@ -24,6 +24,7 @@ The app has a separate HTML entry page for each main area:
 The shared shell keeps layout, authentication, and playback consistent between pages. Entry pages show a branded loading screen while the shell loads. Guest access and the latest generated playlist are remembered for the current browser tab; guest favorites are saved on the device and synced after sign-in. On mobile, Discovery Chat opens as a dismissible bottom sheet with keyboard-aware layout and starter prompts. Keep the script order in `js/app-shell.js`; the existing inline UI handlers expect globally available functions.
 
 Mood suggestions on Home, Discover, and the playlist builder rotate daily from the shared mood catalog.
+Home's daily rotation shows six songs, balancing Deezer popularity with deeper Soft WAV discoveries and taste-ranked picks. Recently played, saved, and suggested tracks are deferred while fresh alternatives are available.
 
 ## iOS and Android apps
 

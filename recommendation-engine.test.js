@@ -8,6 +8,7 @@ const {
   findExactDeezerTrackMatch,
   getDailyDiscoverySeeds,
   getDailyTrackSuggestions,
+  selectDailyTrackRotation,
 } = require('./recommendation-engine.js');
 
 test('findExactDeezerTrackMatch requires both the artist and title to match', () => {
@@ -51,6 +52,63 @@ test('daily discovery seeds stay stable each day and rotate across the catalog',
   assert.equal(new Set(firstSet).size, 3);
   assert.notDeepEqual(getDailyDiscoverySeeds(seeds, 3, tomorrow), firstSet);
   assert.equal(getDailyDiscoverySeeds(seeds, 3, new Date('invalid')).length, 0);
+});
+
+test('daily rotation composes six varied picks and avoids recent or known tracks when alternatives exist', () => {
+  const tracks = Array.from({ length: 12 }, (_, index) => ({
+    title: `Quiet Window ${index}`,
+    artist: { name: `Artist ${index}` },
+    rank: index < 3 ? 120000 + index * 10000 : 900000 + index * 1000,
+    preview: { available: true, url: `https://example.com/${index}` },
+  }));
+  const recentlySuggested = [buildTrackFeedbackKey({ artist: 'Artist 0', track: 'Quiet Window 0' })];
+  const knownTrackKeys = [buildTrackFeedbackKey({ artist: 'Artist 1', track: 'Quiet Window 1' })];
+
+  const picks = selectDailyTrackRotation(tracks, {
+    count: 6,
+    editorialArtistNames: ['Artist 6', 'Artist 7', 'Artist 8'],
+    recentlySuggested,
+    knownTrackKeys,
+    artistInterests: { 'artist 10': 8 },
+    random: () => 0.5,
+  });
+
+  assert.equal(picks.length, 6);
+  assert.equal(new Set(picks.map(track => buildTrackFeedbackKey({ artist: track.artist.name, track: track.title }))).size, 6);
+  assert.equal(new Set(picks.map(track => track.artist.name)).size, 6);
+  assert.deepEqual(
+    picks.reduce((counts, track) => {
+      counts[track.dailySource] = (counts[track.dailySource] || 0) + 1;
+      return counts;
+    }, {}),
+    { broad: 3, editorial: 1, personalized: 2 },
+  );
+  assert.ok(picks.every(track =>
+    !recentlySuggested.includes(buildTrackFeedbackKey({ artist: track.artist.name, track: track.title })) &&
+    !knownTrackKeys.includes(buildTrackFeedbackKey({ artist: track.artist.name, track: track.title }))
+  ));
+  assert.ok(picks.some(track => track.artist.name === 'Artist 10'));
+});
+
+test('daily rotation falls back to familiar tracks only when there are not enough fresh options', () => {
+  const tracks = Array.from({ length: 6 }, (_, index) => ({
+    title: `Quiet Window ${index}`,
+    artist: { name: `Artist ${index}` },
+    rank: 100000 + index * 10000,
+    preview: { available: true, url: `https://example.com/${index}` },
+  }));
+  const knownKey = buildTrackFeedbackKey({ artist: 'Artist 5', track: 'Quiet Window 5' });
+
+  const picks = selectDailyTrackRotation(tracks, {
+    count: 6,
+    knownTrackKeys: [knownKey],
+    feedback: { likes: { [knownKey]: true } },
+    random: () => 0.5,
+  });
+
+  assert.equal(picks.length, 6);
+  assert.ok(picks.some(track => buildTrackFeedbackKey({ artist: track.artist.name, track: track.title }) === knownKey));
+  assert.equal(new Set(picks.map(track => buildTrackFeedbackKey({ artist: track.artist.name, track: track.title }))).size, 6);
 });
 
 test('rankTrackMatches favors vibe-fit deep cuts before obvious radio hits', () => {

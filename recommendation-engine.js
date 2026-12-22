@@ -178,6 +178,138 @@
       .map(({ track }) => track);
   }
 
+  function selectDailyTrackRotation(tracks = [], options = {}) {
+    if (!Array.isArray(tracks)) return [];
+    const count = Math.max(0, Math.floor(Number(options.count) || 6));
+    if (!count) return [];
+
+    const feedback = options.feedback || {};
+    const knownTrackKeys = new Set(Array.isArray(options.knownTrackKeys) ? options.knownTrackKeys : []);
+    const recentlySuggested = new Set(Array.isArray(options.recentlySuggested) ? options.recentlySuggested : []);
+    const editorialArtists = new Set(
+      (Array.isArray(options.editorialArtistNames) ? options.editorialArtistNames : [])
+        .map(normalizeSearchText)
+        .filter(Boolean)
+    );
+    const artistInterests = options.artistInterests || {};
+    const random = typeof options.random === 'function' ? options.random : Math.random;
+    const candidates = [];
+    const seenTracks = new Set();
+
+    tracks.forEach((track) => {
+      const artistName = String(track?.artist?.name || track?.artist || '').trim();
+      const title = String(track?.title || track?.track || '').trim();
+      const key = buildTrackFeedbackKey({ artist: artistName, track: title });
+      if (
+        !artistName ||
+        !title ||
+        !track?.preview?.available ||
+        !track?.preview?.url ||
+        isNoiseTrack(track) ||
+        seenTracks.has(key)
+      ) return;
+      seenTracks.add(key);
+
+      const artistKey = normalizeSearchText(artistName);
+      const rank = Number(track.rank);
+      const baseScore = scoreTrackForVibe(track, '', feedback);
+      const interest = Math.max(0, Number(artistInterests[artistKey]) || 0);
+      const tasteScore = baseScore + Math.min(14, Math.log2(interest + 1) * 5);
+      const popularityBoost = Number.isFinite(rank) && rank > 0
+        ? Math.min(8, Math.log10(rank + 1) * 1.4)
+        : 0;
+      const crowdScore = tasteScore + popularityBoost - (rank >= 800000 ? 10 : 0);
+      const deepCutBoost = Number.isFinite(rank) && rank > 0
+        ? Math.max(0, 8 - Math.log10(rank + 1))
+        : 3;
+      const variation = (Math.max(0, Math.min(1, Number(random()) || 0)) - 0.5) * 4;
+
+      candidates.push({
+        track,
+        key,
+        artistKey,
+        known: knownTrackKeys.has(key),
+        recent: recentlySuggested.has(key),
+        editorial: editorialArtists.has(artistKey),
+        rank,
+        tasteScore: tasteScore + variation,
+        crowdScore: crowdScore + variation,
+        editorialScore: tasteScore + deepCutBoost + variation,
+      });
+    });
+
+    if (!candidates.length) return [];
+
+    const picks = [];
+    const selectedKeys = new Set();
+    const selectedArtists = new Set();
+    const passes = [
+      { includeKnown: false, includeRecent: false, repeatArtists: false },
+      { includeKnown: false, includeRecent: false, repeatArtists: true },
+      { includeKnown: true, includeRecent: false, repeatArtists: false },
+      { includeKnown: true, includeRecent: false, repeatArtists: true },
+      { includeKnown: true, includeRecent: true, repeatArtists: false },
+      { includeKnown: true, includeRecent: true, repeatArtists: true },
+    ];
+
+    const pickFrom = (pool, needed, source, scoreKey, allowedPasses = passes.slice(0, 1)) => {
+      for (const pass of allowedPasses) {
+        if (needed <= 0) break;
+        const ordered = pool
+          .filter(candidate =>
+            !selectedKeys.has(candidate.key) &&
+            (pass.includeKnown || !candidate.known) &&
+            (pass.includeRecent || !candidate.recent) &&
+            (pass.repeatArtists || !selectedArtists.has(candidate.artistKey))
+          )
+          .sort((left, right) => right[scoreKey] - left[scoreKey]);
+
+        for (const candidate of ordered) {
+          if (needed <= 0) break;
+          if (!pass.repeatArtists && selectedArtists.has(candidate.artistKey)) continue;
+          selectedKeys.add(candidate.key);
+          selectedArtists.add(candidate.artistKey);
+          picks.push({ ...candidate.track, dailySource: source });
+          needed -= 1;
+        }
+      }
+      return needed;
+    };
+
+    const moderatePopularity = candidates.filter(candidate =>
+      Number.isFinite(candidate.rank) && candidate.rank > 0 && candidate.rank < 800000
+    );
+    const freshModerateArtists = new Set(
+      moderatePopularity
+        .filter(candidate => !candidate.known && !candidate.recent)
+        .map(candidate => candidate.artistKey)
+    );
+    const crowdPool = freshModerateArtists.size >= Math.min(3, count)
+      ? moderatePopularity
+      : candidates.filter(candidate => Number.isFinite(candidate.rank) && candidate.rank > 0);
+
+    const editorialPool = candidates.filter(candidate => candidate.editorial);
+    pickFrom(
+      editorialPool.length ? editorialPool : candidates,
+      Math.min(1, count - picks.length),
+      'editorial',
+      'editorialScore'
+    );
+    pickFrom(crowdPool, Math.min(3, count - picks.length), 'broad', 'crowdScore');
+    pickFrom(candidates, Math.min(2, count - picks.length), 'personalized', 'tasteScore');
+    if (picks.length < count) {
+      pickFrom(candidates, count - picks.length, 'discovery', 'tasteScore', passes.slice(0, 2));
+    }
+    if (picks.length < count) {
+      pickFrom(candidates, count - picks.length, 'familiar', 'tasteScore', passes.slice(2, 4));
+    }
+    if (picks.length < count) {
+      pickFrom(candidates, count - picks.length, 'recent', 'tasteScore', passes.slice(4));
+    }
+
+    return picks;
+  }
+
   function getDailyDiscoverySeeds(seeds = [], count = 4, date = new Date()) {
     if (!Array.isArray(seeds)) return [];
     const requestedCount = Math.max(0, Math.floor(Number(count) || 0));
@@ -300,6 +432,7 @@
     buildTrackFeedbackKey,
     findExactDeezerTrackMatch,
     rankTrackMatches,
+    selectDailyTrackRotation,
     getDailyDiscoverySeeds,
     getDailyTrackSuggestions,
     addTrackToPlaylist,
