@@ -46,7 +46,11 @@ The public privacy and account-deletion pages are `https://soft-wav.onrender.com
 
 ## Email confirmation redirects
 
-Signup confirmation returns to the page where the user created their account. In the hosted Supabase project, set **Authentication → URL Configuration → Site URL** to the public site origin and add the deployed site URL (for example, `https://your-site.example/**`) to **Redirect URLs**. Supabase only accepts confirmation redirects that are on this allowlist. `supabase/config.toml` configures local development only.
+In the hosted Supabase project, set **Authentication → URL Configuration → Site URL** to `https://blvckrizz.github.io/Soft-WAV/` and add `https://blvckrizz.github.io/Soft-WAV/**` to **Redirect URLs**. The app sends this production callback even when signup starts on localhost; the hosted dashboard must still allow it. `supabase/config.toml` applies only to local Supabase development.
+
+The branded signup email is in `supabase/templates/confirmation.html`. Hosted Supabase does not read this file automatically: copy its HTML into **Authentication → Email Templates → Confirm signup** after deploying, so the logo URL is available publicly. A suitable subject line is **Confirm your email address | Soft WAV**.
+
+Supabase's default sender is not intended for reliable production delivery. To improve inbox placement, configure a transactional SMTP provider in the hosted project's **Authentication → SMTP Settings**, verify a sending domain with its SPF and DKIM DNS records, and publish a DMARC policy. Use a sender address on that verified domain; changing the logo or wording alone cannot fix spam placement.
 
 ## Deezer integration
 

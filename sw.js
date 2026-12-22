@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soft-wav-v9';
+const CACHE_NAME = 'soft-wav-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,15 @@ const CORE_ASSETS = [
   './js/pages/navigation.js',
   './js/pages/home.js',
   './js/pages/discover.js',
+  './SoftWAV.jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.28.jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.34 (1).jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.31 (1).jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.30.jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.34.jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.32.jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.33.jpeg',
+  './Vynl Assets/WhatsApp Image 2026-12-22 at 23.54.33 (2).jpeg',
   './js/pages/artists.js',
   './js/pages/library.js',
   './js/pages/artist-catalog.js',

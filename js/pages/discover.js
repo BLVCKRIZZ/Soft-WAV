@@ -5,38 +5,47 @@ function renderDiscoverView(container) {
     <header class="page-header">
       <div class="page-eyebrow">Discover</div>
       <h1 class="page-title">What do you want to hear?</h1>
-      <p class="page-copy">Start with a feeling, a place, or a passing thought. Find the sound that belongs to it.</p>
+      <p class="page-copy">Tell us what you feel like hearing, or choose one of today's moods.</p>
     </header>
     <section class="discover-composer" aria-label="Create a playlist from a mood">
       <div class="discover-prompt">
         <div class="discover-prompt-heading">
-          <span>Set the tone</span>
-          <span>Describe a moment</span>
+          <span>Your listening mood</span>
+          <span>Use your own words</span>
         </div>
         <label class="sr-only" for="discoverMoodInput">Describe what you want to hear</label>
-        <textarea id="discoverMoodInput" placeholder="It’s late, the city is quiet, and I need something tender but not too sad…"></textarea>
+        <textarea id="discoverMoodInput" placeholder="Something warm for the drive home, with a little soul."></textarea>
         <div class="discover-prompt-actions">
-          <span class="discover-prompt-hint">A mood, a place, a feeling</span>
+          <span class="discover-prompt-hint">Describe a mood, moment, or artist</span>
           <button class="btn btn-gold" onclick="openPlaylistFromPrompt()">Create playlist</button>
         </div>
       </div>
       <div class="discover-composer-art" aria-hidden="true">
         <div class="discover-composer-disc"></div>
-        <div class="discover-composer-wave">
-          <span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span>
+        <svg class="discover-composer-tonearm" viewBox="0 0 220 205" preserveAspectRatio="xMidYMid meet">
+          <circle cx="185" cy="31" r="19" fill="#17181b" stroke="#b3aa9d" stroke-opacity=".3" stroke-width="1.5" />
+          <circle cx="185" cy="31" r="10" fill="#292a2d" stroke="#d4cbbd" stroke-opacity=".42" stroke-width="1.5" />
+          <circle cx="185" cy="31" r="3.5" fill="#aaa398" />
+          <path d="M182 45 C178 59 173 73 173 89 L171 124" fill="none" stroke="#090a0c" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" />
+          <path d="M182 45 C178 59 173 73 173 89 L171 124" fill="none" stroke="#858589" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" />
+          <path d="M182 45 C178 59 173 73 173 89 L171 124" fill="none" stroke="#d0ccc4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+          <path d="M164 121 L177 123 L175 132 L163 130 Z" fill="#292a2d" stroke="#99948b" stroke-width="1.2" />
+          <path d="M168 130 L167 139" fill="none" stroke="#e1d6c3" stroke-linecap="round" stroke-width="1.6" />
+        </svg>
+        <div class="discover-composer-notes">
+          <svg class="discover-note" viewBox="0 0 36 36"><path d="M20 3v18.2a5 5 0 1 1-3-4.58V8l11-2.4v18.1a5 5 0 1 1-3-4.58V3.7L20 5z" /></svg>
+          <svg class="discover-note" viewBox="0 0 36 36"><path d="M20 3v18.2a5 5 0 1 1-3-4.58V8l11-2.4v18.1a5 5 0 1 1-3-4.58V3.7L20 5z" /></svg>
+          <svg class="discover-note" viewBox="0 0 36 36"><path d="M20 3v18.2a5 5 0 1 1-3-4.58V8l11-2.4v18.1a5 5 0 1 1-3-4.58V3.7L20 5z" /></svg>
         </div>
-        <span class="discover-composer-caption">A new sound, your way</span>
       </div>
     </section>
     <section class="page-section discover-moods-section">
       <div class="page-section-heading">
         <div>
-          <div class="page-section-label">Choose a direction</div>
+          <div class="page-section-label">Choose a mood</div>
           <h2 class="page-section-title">Today's mood picks</h2>
         </div>
-        <span class="discover-mood-count">${String(moods.length).padStart(2, '0')} ways to begin</span>
+        <span class="discover-mood-count">${moods.length} moods</span>
       </div>
       <div class="home-mood-grid discover-mood-grid">
         ${moods.map((mood, index) => `
@@ -53,7 +62,7 @@ function renderDiscoverView(container) {
               <span class="home-mood-title">${escapeHtml(mood.name)}</span>
               <span class="home-mood-description">${escapeHtml(mood.description)}</span>
             </span>
-            <span class="discover-mood-action">Build this feeling <span aria-hidden="true">↗</span></span>
+            <span class="discover-mood-action">Start with this mood</span>
           </button>
         `).join('')}
       </div>
