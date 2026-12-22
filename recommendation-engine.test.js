@@ -58,7 +58,7 @@ test('daily rotation composes six varied picks and avoids recent or known tracks
   const tracks = Array.from({ length: 12 }, (_, index) => ({
     title: `Quiet Window ${index}`,
     artist: { name: `Artist ${index}` },
-    rank: index < 3 ? 120000 + index * 10000 : 900000 + index * 1000,
+    rank: index < 9 ? 120000 + index * 10000 : 900000 + index * 1000,
     preview: { available: true, url: `https://example.com/${index}` },
   }));
   const recentlySuggested = [buildTrackFeedbackKey({ artist: 'Artist 0', track: 'Quiet Window 0' })];
@@ -69,7 +69,7 @@ test('daily rotation composes six varied picks and avoids recent or known tracks
     editorialArtistNames: ['Artist 6', 'Artist 7', 'Artist 8'],
     recentlySuggested,
     knownTrackKeys,
-    artistInterests: { 'artist 10': 8 },
+    artistInterests: { 'artist 8': 8 },
     random: () => 0.5,
   });
 
@@ -87,7 +87,52 @@ test('daily rotation composes six varied picks and avoids recent or known tracks
     !recentlySuggested.includes(buildTrackFeedbackKey({ artist: track.artist.name, track: track.title })) &&
     !knownTrackKeys.includes(buildTrackFeedbackKey({ artist: track.artist.name, track: track.title }))
   ));
-  assert.ok(picks.some(track => track.artist.name === 'Artist 10'));
+  assert.ok(picks.some(track => track.artist.name === 'Artist 8'));
+});
+
+test('daily rotation keeps obvious high-popularity hits out when fresh lower-popularity choices exist', () => {
+  const tracks = [
+    ...Array.from({ length: 6 }, (_, index) => ({
+      title: `Deep Cut ${index}`,
+      artist: { name: `Quiet Artist ${index}` },
+      rank: 60000 + index * 12000,
+      preview: { available: true, url: `https://example.com/deep-${index}` },
+    })),
+    {
+      title: 'PRBLMS',
+      artist: { name: '6LACK' },
+      rank: 541176,
+      preview: { available: true, url: 'https://example.com/prblms' },
+    },
+  ];
+
+  const picks = selectDailyTrackRotation(tracks, {
+    count: 6,
+    editorialArtistNames: ['Quiet Artist 0', 'Quiet Artist 1'],
+    random: () => 0.5,
+  });
+
+  assert.equal(picks.length, 6);
+  assert.ok(picks.every(track => track.rank < 500000));
+  assert.ok(!picks.some(track => track.title === 'PRBLMS'));
+});
+
+test('daily rotation uses higher-popularity options only when lower-popularity tracks run short', () => {
+  const tracks = Array.from({ length: 6 }, (_, index) => ({
+    title: `Quiet Window ${index}`,
+    artist: { name: `Artist ${index}` },
+    rank: index < 3 ? 100000 + index * 10000 : 900000 + index * 10000,
+    preview: { available: true, url: `https://example.com/${index}` },
+  }));
+
+  const picks = selectDailyTrackRotation(tracks, {
+    count: 6,
+    random: () => 0.5,
+  });
+
+  assert.equal(picks.length, 6);
+  assert.ok(picks.some(track => track.rank >= 500000));
+  assert.equal(new Set(picks.map(track => track.artist.name)).size, 6);
 });
 
 test('daily rotation falls back to familiar tracks only when there are not enough fresh options', () => {

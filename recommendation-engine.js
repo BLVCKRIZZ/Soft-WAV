@@ -214,7 +214,8 @@
       const rank = Number(track.rank);
       const baseScore = scoreTrackForVibe(track, '', feedback);
       const interest = Math.max(0, Number(artistInterests[artistKey]) || 0);
-      const tasteScore = baseScore + Math.min(14, Math.log2(interest + 1) * 5);
+      const mainstreamPenalty = rank >= 500000 ? 12 : rank >= 250000 ? 4 : 0;
+      const tasteScore = baseScore + Math.min(14, Math.log2(interest + 1) * 5) - mainstreamPenalty;
       const popularityBoost = Number.isFinite(rank) && rank > 0
         ? Math.min(8, Math.log10(rank + 1) * 1.4)
         : 0;
@@ -239,6 +240,13 @@
     });
 
     if (!candidates.length) return [];
+
+    const lessMainstreamCandidates = candidates.filter(candidate =>
+      !Number.isFinite(candidate.rank) || candidate.rank < 500000
+    );
+    const mainstreamCandidates = candidates.filter(candidate =>
+      Number.isFinite(candidate.rank) && candidate.rank >= 500000
+    );
 
     const picks = [];
     const selectedKeys = new Set();
@@ -276,8 +284,8 @@
       return needed;
     };
 
-    const moderatePopularity = candidates.filter(candidate =>
-      Number.isFinite(candidate.rank) && candidate.rank > 0 && candidate.rank < 800000
+    const moderatePopularity = lessMainstreamCandidates.filter(candidate =>
+      Number.isFinite(candidate.rank) && candidate.rank > 0 && candidate.rank < 500000
     );
     const freshModerateArtists = new Set(
       moderatePopularity
@@ -286,19 +294,22 @@
     );
     const crowdPool = freshModerateArtists.size >= Math.min(3, count)
       ? moderatePopularity
-      : candidates.filter(candidate => Number.isFinite(candidate.rank) && candidate.rank > 0);
+      : lessMainstreamCandidates.filter(candidate => Number.isFinite(candidate.rank) && candidate.rank > 0);
 
-    const editorialPool = candidates.filter(candidate => candidate.editorial);
+    const editorialPool = lessMainstreamCandidates.filter(candidate => candidate.editorial);
     pickFrom(
-      editorialPool.length ? editorialPool : candidates,
+      editorialPool.length ? editorialPool : lessMainstreamCandidates,
       Math.min(1, count - picks.length),
       'editorial',
       'editorialScore'
     );
     pickFrom(crowdPool, Math.min(3, count - picks.length), 'broad', 'crowdScore');
-    pickFrom(candidates, Math.min(2, count - picks.length), 'personalized', 'tasteScore');
+    pickFrom(lessMainstreamCandidates, Math.min(2, count - picks.length), 'personalized', 'tasteScore');
     if (picks.length < count) {
-      pickFrom(candidates, count - picks.length, 'discovery', 'tasteScore', passes.slice(0, 2));
+      pickFrom(lessMainstreamCandidates, count - picks.length, 'discovery', 'tasteScore', passes.slice(0, 2));
+    }
+    if (picks.length < count) {
+      pickFrom(mainstreamCandidates, count - picks.length, 'discovery', 'tasteScore', passes.slice(0, 2));
     }
     if (picks.length < count) {
       pickFrom(candidates, count - picks.length, 'familiar', 'tasteScore', passes.slice(2, 4));

@@ -199,8 +199,7 @@ async function resolveHomeDailySongs(dateKey, date) {
     .filter(Boolean)
     .slice(0, 2);
   const selectedArtists = [
-    ...engine.getDailyDiscoverySeeds(deeperArtists.map(artist => artist.name), 4, date),
-    ...engine.getDailyDiscoverySeeds(widerArtists.map(artist => artist.name), 2, date),
+    ...engine.getDailyDiscoverySeeds(deeperArtists.map(artist => artist.name), 6, date),
     ...familiarArtists,
   ].map(name => typeof name === 'string' ? ARTISTS.find(artist => artist.name === name) : name)
     .filter(Boolean)
@@ -217,19 +216,30 @@ async function resolveHomeDailySongs(dateKey, date) {
 
   let picks = rankHomeDailyTracks(engine, candidates, date);
   if (picks.length < HOME_DAILY_PICK_COUNT) {
-    const catalogCandidates = engine.getDailyTrackSuggestions(ARTISTS, Math.min(24, ARTISTS.length * 3), date);
-    for (let offset = 0; offset < catalogCandidates.length && picks.length < HOME_DAILY_PICK_COUNT; offset += 3) {
-      const batch = catalogCandidates.slice(offset, offset + 3);
-      const results = await Promise.all(batch.map(async candidate => {
-        try {
-          return await fetchHomeDailyTrack(candidate);
-        } catch (error) {
-          console.warn(`Could not verify today’s pick ${candidate.artist} — ${candidate.track}:`, error);
-          return null;
-        }
-      }));
-      results.filter(Boolean).forEach(addCandidate);
-      picks = rankHomeDailyTracks(engine, candidates, date);
+    const deepAndFamiliarArtists = [...new Map(
+      [...deeperArtists, ...familiarArtists].map(artist => [artist.id, artist])
+    ).values()];
+    const fallbackPools = [deepAndFamiliarArtists, widerArtists];
+    for (const artistPool of fallbackPools) {
+      if (picks.length >= HOME_DAILY_PICK_COUNT) break;
+      const catalogCandidates = engine.getDailyTrackSuggestions(
+        artistPool,
+        Math.min(24, artistPool.length * 3),
+        date
+      );
+      for (let offset = 0; offset < catalogCandidates.length && picks.length < HOME_DAILY_PICK_COUNT; offset += 3) {
+        const batch = catalogCandidates.slice(offset, offset + 3);
+        const results = await Promise.all(batch.map(async candidate => {
+          try {
+            return await fetchHomeDailyTrack(candidate);
+          } catch (error) {
+            console.warn(`Could not verify today’s pick ${candidate.artist} — ${candidate.track}:`, error);
+            return null;
+          }
+        }));
+        results.filter(Boolean).forEach(addCandidate);
+        picks = rankHomeDailyTracks(engine, candidates, date);
+      }
     }
   }
 
