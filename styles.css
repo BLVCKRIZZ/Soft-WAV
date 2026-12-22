@@ -2356,10 +2356,129 @@
     color: var(--muted);
     font: 400 0.75rem/1.45 'Manrope', sans-serif;
   }
-  .discover-prompt { max-width: 840px; border-bottom: 1px solid rgba(255,255,255,0.24); padding-bottom: 0.65rem; }
-  .discover-prompt textarea { display: block; width: 100%; min-height: 108px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 1rem/1.6 'Manrope', sans-serif; }
-  .discover-prompt textarea::placeholder { color: #777; }
-  .discover-prompt-actions { display: flex; justify-content: flex-end; margin-top: 0.4rem; }
+  .discover-composer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(210px, 0.7fr);
+    align-items: center;
+    gap: 1.5rem;
+    width: min(100%, 1080px);
+    margin-bottom: 2.8rem;
+    padding: 1.4rem 1.5rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background:
+      radial-gradient(ellipse at 82% 45%, rgba(119, 90, 163, 0.14), transparent 38%),
+      linear-gradient(120deg, #121315 0%, #0d0e10 100%);
+  }
+  .discover-prompt { max-width: none; padding: 0; border: 0; }
+  .discover-prompt-heading { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; color: var(--muted); font: 600 0.57rem/1.4 'Manrope', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+  .discover-prompt-heading span:last-child { color: #777; letter-spacing: 0.06em; }
+  .discover-prompt textarea { display: block; width: 100%; min-height: 112px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 0.95rem/1.7 'Manrope', sans-serif; }
+  .discover-prompt textarea::placeholder { color: #858589; }
+  .discover-prompt-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.45rem; padding-top: 0.8rem; border-top: 1px solid var(--border); }
+  .discover-prompt-hint { color: #777; font: 500 0.58rem/1.5 'Manrope', sans-serif; letter-spacing: 0.04em; }
+  .discover-composer-art {
+    position: relative;
+    display: grid;
+    min-height: 205px;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.045);
+    border-radius: 10px;
+    background: radial-gradient(ellipse at 50% 45%, rgba(166, 112, 184, 0.13), transparent 70%);
+  }
+  .discover-composer-disc {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 158px;
+    height: 158px;
+    transform: translate(-50%, -54%) rotate(-18deg);
+    border: 1px solid rgba(224, 193, 237, 0.24);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #c5a1d6 0 2.5%, #27212d 3% 7%, transparent 7.5%),
+      repeating-radial-gradient(circle, rgba(255,255,255,0.12) 0 1px, transparent 1px 7px),
+      radial-gradient(circle at 35% 28%, #44334e, #17151b 68%);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.38);
+  }
+  .discover-composer-wave { position: absolute; z-index: 1; bottom: 3.2rem; left: 50%; display: flex; align-items: center; gap: 4px; height: 46px; transform: translateX(-50%) rotate(-18deg); }
+  .discover-composer-wave span { display: block; width: 3px; height: 20%; border-radius: 3px; background: linear-gradient(to top, #d7a27e, #c4a4dc); opacity: 0.9; }
+  .discover-composer-wave span:nth-child(3n) { height: 74%; }
+  .discover-composer-wave span:nth-child(4n) { height: 100%; }
+  .discover-composer-wave span:nth-child(5n + 2) { height: 48%; }
+  .discover-composer-caption { position: absolute; bottom: 0.8rem; color: #929096; font: 500 0.5rem/1.4 'Manrope', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
+  .discover-moods-section { margin-top: 0; }
+  .discover-mood-count { color: var(--muted); font: 500 0.58rem/1.4 'Manrope', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+  .home-mood-grid.discover-mood-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+  .home-mood-button.discover-mood-card {
+    --mood-accent: #e6c27a;
+    --mood-glow: rgba(230,194,122,0.16);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-height: 190px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 1rem;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.085);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    background:
+      radial-gradient(circle at 88% 18%, var(--mood-glow), transparent 35%),
+      linear-gradient(140deg, #191a1d 0%, #101113 78%);
+    transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  }
+  .discover-mood-card[data-tone="amber"] { --mood-accent: #e6c27a; --mood-glow: rgba(230,194,122,0.18); }
+  .discover-mood-card[data-tone="violet"] { --mood-accent: #c5a1dc; --mood-glow: rgba(173,125,205,0.2); }
+  .discover-mood-card[data-tone="blue"] { --mood-accent: #86b9d1; --mood-glow: rgba(92,163,195,0.2); }
+  .discover-mood-card[data-tone="rose"] { --mood-accent: #df9aaa; --mood-glow: rgba(208,120,148,0.19); }
+  .discover-mood-card[data-tone="teal"] { --mood-accent: #83c4b1; --mood-glow: rgba(91,172,147,0.19); }
+  .discover-mood-card[data-tone="coral"] { --mood-accent: #e29a7d; --mood-glow: rgba(204,116,82,0.2); }
+  .discover-mood-card[data-tone="gold"] { --mood-accent: #d3c27b; --mood-glow: rgba(190,166,83,0.18); }
+  .discover-mood-card[data-tone="indigo"] { --mood-accent: #9eabe0; --mood-glow: rgba(116,132,203,0.2); }
+  .home-mood-button.discover-mood-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.28); color: var(--text); }
+  .home-mood-button.discover-mood-card:focus-visible { outline: 2px solid var(--mood-accent); outline-offset: 3px; }
+  .discover-mood-record {
+    position: absolute;
+    z-index: -1;
+    top: -34px;
+    right: -25px;
+    width: 154px;
+    height: 154px;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--mood-accent) 0 2%, #252529 2.5% 7%, transparent 7.5%),
+      repeating-radial-gradient(circle, rgba(255,255,255,0.11) 0 1px, transparent 1px 7px),
+      radial-gradient(circle at 34% 28%, var(--mood-glow), #111214 72%);
+    opacity: 0.72;
+    transform: rotate(12deg);
+    transition: transform 240ms ease, opacity 240ms ease;
+  }
+  .discover-mood-record span { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; transform: translate(-50%, -50%); border-radius: 50%; background: #17181b; }
+  .discover-mood-index { position: relative; z-index: 1; color: var(--mood-accent); font: 600 0.55rem/1.4 'Manrope', sans-serif; letter-spacing: 0.14em; }
+  .discover-mood-card .home-mood-copy { position: relative; z-index: 1; max-width: 85%; gap: 0.35rem; }
+  .discover-mood-card .home-mood-title { font-size: 0.9rem; }
+  .discover-mood-card .home-mood-description { max-width: 36ch; font-size: 0.7rem; }
+  .discover-mood-action { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; color: #aaa; font: 500 0.58rem/1.4 'Manrope', sans-serif; letter-spacing: 0.03em; }
+  .discover-mood-action span { color: var(--mood-accent); font-size: 0.85rem; }
+  .discover-mood-card:hover .discover-mood-record { opacity: 0.95; transform: rotate(22deg) scale(1.04); }
+  @media (max-width: 768px) {
+    .discover-composer { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.1rem; }
+    .discover-composer-art { min-height: 150px; }
+    .discover-composer-disc { width: 128px; height: 128px; }
+    .discover-composer-wave { bottom: 2.8rem; }
+    .home-mood-grid.discover-mood-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 420px) {
+    .discover-prompt-actions { align-items: flex-start; }
+    .discover-prompt-hint { max-width: 120px; }
+    .discover-mood-count { font-size: 0.5rem; }
+  }
   .catalog-search { width: min(100%, 430px); min-height: 42px; margin: 1.1rem 0 0; border: 1px solid rgba(255,255,255,0.16); border-radius: 3px; padding: 0.7rem 0.85rem; background: transparent; color: var(--text); font: 400 0.75rem 'Manrope', sans-serif; }
   .catalog-search:focus { outline: 1px solid #fff; outline-offset: 1px; }
   .catalog-empty, .library-empty { padding: 1rem 0; color: var(--muted); font-size: 0.68rem; line-height: 1.6; }
