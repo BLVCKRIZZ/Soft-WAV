@@ -90,6 +90,23 @@ test('daily rotation composes six varied picks and avoids recent or known tracks
   assert.ok(picks.some(track => track.artist.name === 'Artist 8'));
 });
 
+test('daily rotation labels its fallback pool as discovery when no editorial artists are available', () => {
+  const tracks = Array.from({ length: 8 }, (_, index) => ({
+    title: `Open Window ${index}`,
+    artist: { name: `Artist ${index}` },
+    rank: 120000 + index * 10000,
+    preview: { available: true, url: `https://example.com/${index}` },
+  }));
+
+  const picks = selectDailyTrackRotation(tracks, {
+    count: 6,
+    random: () => 0.5,
+  });
+
+  assert.equal(picks.filter(track => track.dailySource === 'discovery').length, 1);
+  assert.ok(picks.every(track => track.dailySource !== 'editorial'));
+});
+
 test('daily rotation keeps obvious high-popularity hits out when fresh lower-popularity choices exist', () => {
   const tracks = [
     ...Array.from({ length: 6 }, (_, index) => ({

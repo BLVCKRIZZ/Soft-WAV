@@ -1,7 +1,8 @@
-const CACHE_NAME = 'soft-wav-v10';
+const CACHE_NAME = 'soft-wav-v23';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './past-picks.html',
   './styles.css',
   './recommendation-engine.js',
   './app-shell.html',
@@ -34,7 +35,8 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
+  const requests = CORE_ASSETS.map(asset => new Request(new URL(asset, self.location), { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)));
   self.skipWaiting();
 });
 

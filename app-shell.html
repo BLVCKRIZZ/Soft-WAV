@@ -172,8 +172,8 @@
 <!-- HEADER -->
 <header>
   <div style="display:flex;align-items:center;gap:0.75rem;">
-    <button class="btn" id="sidebarToggle" onclick="toggleSidebar()" title="Menu" style="padding:0.4rem 0.6rem;font-size:1rem;">☰</button>
-    <button class="brand-lockup" type="button" aria-label="Open Soft WAV menu" onclick="toggleSidebar()">
+    <button class="btn" id="sidebarToggle" type="button" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()" title="Menu" style="padding:0.4rem 0.6rem;font-size:1rem;">☰</button>
+    <button class="brand-lockup" type="button" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">
       <img class="brand-wordmark" src="./Assets/soft-wav-logo-transparent-dark.svg" alt="Soft WAV logo">
     </button>
   </div>
@@ -184,9 +184,9 @@
       <span class="streaming-service-control-chevron" aria-hidden="true">⌄</span>
     </button>
     <button class="select-mode-toggle" id="selectModeToggle" onclick="toggleSelectMode()" title="Select artists">Select</button>
-    <button class="btn btn-gold" onclick="navigatePage('generate-playlist')">
+    <button class="btn btn-gold" aria-label="Make a playlist" onclick="navigatePage('generate-playlist')">
       <span class="header-action-label-desktop">Generate Playlist</span>
-      <span class="header-action-label-mobile">ADD</span>
+      <span class="header-action-label-mobile">Playlist</span>
     </button>
     <button class="btn" id="adminSettingsBtn" onclick="openAdminSettings()" title="AI Settings" style="display:none;font-size:0.9rem;padding:0.4rem 0.6rem;">⚙</button>
     <button class="btn btn-gold" id="adminConsoleBtn" onclick="openAdminConsole()" title="Admin review" style="display:none;">Admin</button>
@@ -208,6 +208,9 @@
     </a>
     <a class="sidebar-link" data-view="library" href="./library.html">
       <span class="sidebar-icon">▤</span>Library<span class="sidebar-count" id="cnt-saved"></span>
+    </a>
+    <a class="sidebar-link" data-page="past-picks" href="./past-picks.html">
+      <span class="sidebar-icon">◷</span>Past picks
     </a>
 
     <div id="artistCollectionNav" style="display:none;">
@@ -322,88 +325,104 @@
       <button class="detail-close" aria-label="Close playlist generator" onclick="closePlaylistModal()">✕</button>
     </div>
     <div class="modal-body">
-      <div class="modal-step-label" id="moodStepLabel">Step 1 — Today's mood picks</div>
+      <p class="playlist-generator-intro">Choose a mood and a length. We’ll find the tracks.</p>
+      <div class="modal-step-label" id="moodStepLabel">Choose a mood</div>
       <div class="mood-presets" id="moodPresets" role="group" aria-labelledby="moodStepLabel"></div>
       <label class="sr-only" for="customMood">Describe your own mood</label>
       <input type="text" class="custom-mood-input" id="customMood" aria-label="Describe your own mood" placeholder="Or describe your own mood..." oninput="onCustomMoodInput()">
 
-      <details class="mood-context-details">
-        <summary>Add details (optional)</summary>
-        <div class="mood-context-fields">
-          <div class="mood-context-field">
-            <label for="ctxReferenceArtists">Artists to include as a reference</label>
-            <input id="ctxReferenceArtists" type="text" placeholder="e.g. Frank Ocean, SZA" oninput="updatePlaylistSetupSummary()">
-          </div>
-          <div class="mood-context-field">
-            <label for="ctxAvoidArtists">Artists to avoid</label>
-            <input id="ctxAvoidArtists" type="text" placeholder="e.g. Frank Ocean" oninput="updatePlaylistSetupSummary()">
-          </div>
-          <div class="mood-context-field">
-            <label for="ctxPlace">Setting or place</label>
-            <input id="ctxPlace" type="text" placeholder="e.g. driving, beach, downtown" oninput="updatePlaylistSetupSummary()">
-          </div>
-          <div class="mood-context-field">
-            <label for="ctxColor">Color or texture</label>
-            <input id="ctxColor" type="text" placeholder="e.g. blue, neon, warm" oninput="updatePlaylistSetupSummary()">
-          </div>
-          <div class="mood-context-field wide">
-            <label for="ctxExperience">Describe the moment</label>
-            <textarea id="ctxExperience" placeholder="What happened, where you were, and what it felt like..." oninput="updatePlaylistSetupSummary()"></textarea>
-          </div>
+      <div class="playlist-track-count">
+        <div class="modal-step-label">Number of tracks</div>
+        <div class="length-options" style="flex-wrap:wrap;" role="group" aria-label="Playlist track count">
+          <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,5)">5 tracks</button>
+          <button type="button" class="length-btn selected" aria-pressed="true" onclick="selectLength(this,10)">10 tracks</button>
+          <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,15)">15 tracks</button>
+          <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,20)">20 tracks</button>
+          <label class="sr-only" for="customLengthInput">Custom number of tracks</label>
+          <input type="number" id="customLengthInput" min="1" max="50" class="add-input" style="width:92px;font-size:0.68rem;padding:0.55rem 0.65rem;flex:none;" aria-label="Custom number of tracks" placeholder="Custom" oninput="onCustomLengthInput(this)">
+        </div>
+      </div>
+
+      <details class="playlist-fine-tune" id="playlistFineTune">
+        <summary>Fine-tune your playlist <span>Optional</span></summary>
+        <div class="playlist-fine-tune-body">
+          <section class="playlist-fine-tune-section" aria-labelledby="artistPoolHeading">
+            <div class="modal-step-label" id="artistPoolHeading">Artist pool</div>
+            <p class="artist-pool-help">Selected artists guide the playlist. We may add similar artists to round it out.</p>
+            <div class="artist-pool-toolbar">
+              <span class="artist-pool-count" id="artist-pool-count" aria-live="polite"></span>
+              <div class="artist-pool-controls">
+                <button class="btn" type="button" onclick="useYourListForPool()">Use my artist list</button>
+                <button class="btn" type="button" onclick="resetArtistPool()">Use all artists</button>
+                <button class="btn" type="button" onclick="clearArtistPool()">Clear selection</button>
+                <button class="btn" type="button" id="suggestArtistsBtn" onclick="suggestArtistsForMood()">Suggest artists</button>
+              </div>
+            </div>
+            <div class="artist-pool-selected-label">Review or change the selected artists</div>
+            <div id="artistPoolChips" role="group" aria-label="Selected artists" class="artist-pool-chip-list"></div>
+            <details class="artist-picker-details">
+              <summary>Browse catalog artists</summary>
+              <label class="sr-only" for="artistPoolSearch">Search artists to add</label>
+              <input type="text" id="artistPoolSearch" class="custom-mood-input" aria-label="Search artists to add" placeholder="Search artists..." oninput="filterArtistChips(this.value)">
+              <div id="artistPoolResults" class="artist-pool-chip-list" role="group" aria-label="Artists available to add"></div>
+            </details>
+            <div id="artistSuggestions"></div>
+          </section>
+
+          <section class="playlist-fine-tune-section" aria-labelledby="playlistEnergyHeading">
+            <div class="modal-step-label" id="playlistEnergyHeading">Energy</div>
+            <div class="playlist-energy-fields">
+              <label class="mood-context-field" for="playlistEnergy">
+                <span>Energy level</span>
+                <select id="playlistEnergy" class="custom-mood-input" onchange="updatePlaylistSetupSummary()">
+                  <option value="low">Low and unhurried</option>
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="high">High and lively</option>
+                </select>
+              </label>
+              <label class="playlist-stay-close">
+                <input type="checkbox" id="stayCloseToMood" checked>
+                Stay close to this mood
+              </label>
+            </div>
+          </section>
+
+          <details class="mood-context-details">
+            <summary>Add more details</summary>
+            <div class="mood-context-fields">
+              <div class="mood-context-field">
+                <label for="ctxReferenceArtists">Artists to include as a reference</label>
+                <input id="ctxReferenceArtists" type="text" placeholder="e.g. Frank Ocean, SZA" oninput="updatePlaylistSetupSummary()">
+              </div>
+              <div class="mood-context-field">
+                <label for="ctxAvoidArtists">Artists to avoid</label>
+                <input id="ctxAvoidArtists" type="text" placeholder="e.g. Frank Ocean" oninput="updatePlaylistSetupSummary()">
+              </div>
+              <div class="mood-context-field">
+                <label for="ctxPlace">Setting or place</label>
+                <input id="ctxPlace" type="text" placeholder="e.g. driving, beach, downtown" oninput="updatePlaylistSetupSummary()">
+              </div>
+              <div class="mood-context-field">
+                <label for="ctxColor">Color or texture</label>
+                <input id="ctxColor" type="text" placeholder="e.g. blue, neon, warm" oninput="updatePlaylistSetupSummary()">
+              </div>
+              <div class="mood-context-field wide">
+                <label for="ctxExperience">Describe the moment</label>
+                <textarea id="ctxExperience" placeholder="What happened, where you were, and what it felt like..." oninput="updatePlaylistSetupSummary()"></textarea>
+              </div>
+            </div>
+          </details>
         </div>
       </details>
-
-      <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
-
-      <div class="modal-step-label" style="margin-bottom:0.5rem;">Step 2 — Artist pool &nbsp;<span id="artist-pool-count" style="color:var(--muted);font-size:0.5rem;letter-spacing:0.1em;"></span></div>
-      <div class="artist-pool-help">Selected artists seed discovery; connected artists can enter when they clear the Soft Wave score.</div>
-      <div style="display:flex;gap:0.4rem;margin-bottom:0.6rem;flex-wrap:wrap;align-items:center;">
-        <button class="btn" style="font-size:0.58rem;padding:0.35rem 0.65rem;" onclick="useYourListForPool()">Your List</button>
-        <button class="btn" style="font-size:0.58rem;padding:0.35rem 0.65rem;" onclick="resetArtistPool()">All artists</button>
-        <button class="btn" style="font-size:0.58rem;padding:0.35rem 0.65rem;" onclick="clearArtistPool()">Clear selection</button>
-        <button class="btn" style="font-size:0.52rem;padding:0.28rem 0.6rem;" id="suggestArtistsBtn" onclick="suggestArtistsForMood()">✦ Suggest for mood</button>
-      </div>
-      <div id="artistPoolChips" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:140px;overflow-y:auto;padding-right:0.25rem;"></div>
-      <details class="artist-picker-details">
-        <summary>Browse catalog artists</summary>
-        <label class="sr-only" for="artistPoolSearch">Search artists to add</label>
-        <input type="text" id="artistPoolSearch" class="custom-mood-input" style="margin-bottom:0.6rem;font-size:0.68rem;padding:0.6rem 0.75rem;margin-top:0;" aria-label="Search artists to add" placeholder="Search artists..." oninput="filterArtistChips(this.value)">
-        <div id="artistPoolResults" style="display:flex;flex-wrap:wrap;gap:0.3rem;max-height:140px;overflow-y:auto;padding-right:0.25rem;margin-bottom:0.5rem;"></div>
-      </details>
-      <div id="artistSuggestions"></div>
-
-      <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
-
-      <div class="modal-step-label">Step 3 — Track count</div>
-      <div class="length-options" style="flex-wrap:wrap;" role="group" aria-label="Playlist track count">
-        <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,5)">5 tracks</button>
-        <button type="button" class="length-btn selected" aria-pressed="true" onclick="selectLength(this,10)">10 tracks</button>
-        <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,15)">15 tracks</button>
-        <button type="button" class="length-btn" aria-pressed="false" onclick="selectLength(this,20)">20 tracks</button>
-        <label class="sr-only" for="customLengthInput">Custom number of tracks</label>
-        <input type="number" id="customLengthInput" min="1" max="50" class="add-input" style="width:92px;font-size:0.68rem;padding:0.55rem 0.65rem;flex:none;" aria-label="Custom number of tracks" placeholder="Custom" oninput="onCustomLengthInput(this)">
-      </div>
-
-      <div class="mood-context-fields" style="margin-top:1rem;">
-        <div class="mood-context-field">
-          <label for="playlistEnergy">Energy</label>
-          <select id="playlistEnergy" class="custom-mood-input" style="margin:0;">
-            <option value="low">Low and unhurried</option>
-            <option value="balanced" selected>Balanced</option>
-            <option value="high">High and lively</option>
-          </select>
-        </div>
-        <label class="mood-context-field" style="display:flex;align-items:center;gap:0.6rem;padding-top:1.3rem;">
-          <input type="checkbox" id="stayCloseToMood" checked>
-          Stay close to this mood
-        </label>
-      </div>
 
       <div id="playlistSetupSummary" class="playlist-setup-summary" role="status" aria-live="polite"></div>
-
+      <div id="playlistGenerationStatus" class="playlist-generation-status" role="status" aria-live="polite" hidden>
+        <span id="playlistGenerationMessage"></span>
+        <button type="button" id="playlistGenerationAdjust" class="page-text-link" onclick="openPlaylistFineTune()" hidden>Adjust playlist settings</button>
+      </div>
       <div class="modal-actions">
-        <button class="btn" onclick="closePlaylistModal()">Cancel</button>
-        <button class="btn btn-gold" onclick="generatePlaylist()" id="genPlaylistBtn">Generate</button>
+        <button class="btn" type="button" onclick="closePlaylistModal()">Cancel</button>
+        <button class="btn btn-gold" type="button" onclick="generatePlaylist()" id="genPlaylistBtn">Generate playlist</button>
       </div>
     </div>
   </div>

@@ -300,7 +300,7 @@
     pickFrom(
       editorialPool.length ? editorialPool : lessMainstreamCandidates,
       Math.min(1, count - picks.length),
-      'editorial',
+      editorialPool.length ? 'editorial' : 'discovery',
       'editorialScore'
     );
     pickFrom(crowdPool, Math.min(3, count - picks.length), 'broad', 'crowdScore');
